@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dish Duty Roulette</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;600;700&display=swap');
+
+:root {
+  --bg: #1a1428;
+  --accent: #FF2E63;
+  --accent2: #08D9D6;
+  --accent3: #FFD93D;
+  --accent4: #6C5CE7;
+  --text: #F8F8F8;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  font-family: 'Fredoka', sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+/* ── 波点背景 ── */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-image:
+    radial-gradient(circle at 10% 20%, rgba(108,92,231,0.12) 2px, transparent 3px),
+    radial-gradient(circle at 80% 10%, rgba(255,46,99,0.10) 3px, transparent 4px),
+    radial-gradient(circle at 50% 50%, rgba(8,217,214,0.08) 2px, transparent 3px),
+    radial-gradient(circle at 20% 80%, rgba(255,217,61,0.08) 2.5px, transparent 3.5px),
+    radial-gradient(circle at 90% 70%, rgba(108,92,231,0.10) 2px, transparent 3px);
+  background-size: 150px 150px, 200px 200px, 180px 180px, 220px 220px, 160px 160px;
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 60s linear infinite;
+}
+
+@keyframes drift {
+  0% { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  100% { background-position: 150px 150px, -200px 200px, 180px -180px, -220px -220px, 160px -160px; }
+}
+
+/* ── 浮动波点装饰 ── */
+.float-dot {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  animation: floatUp 15s linear infinite;
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+/* ── 标题 ── */
+.title-wrap {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 30px 20px 10px;
+}
+
+.title-wrap h1 {
+  font-family: 'Bungee', cursive;
+  font-size: clamp(2rem, 6vw, 4rem);
+  color: var(--text);
+  text-shadow: 4px 4px 0 var(--accent), 8px 8px 0 var(--accent4), 12px 12px 0 var(--accent2);
+  letter-spacing: 3px;
+  position: relative;
+  display: inline-block;
+}
+
+.title-wrap h1::after {
+  content: '';
+  position: absolute;
+  top: -15px; right: -20px;
+  width: 30px; height: 30px;
+  background: var(--accent3);
+  border-radius: 50%;
+  animation: pop 2s ease-in-out infinite;
+}
+
+@keyframes pop {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(0.5); }
+}
+
+.title-wrap p {
+  font-size: 1.1rem;
+  color: var(--accent2);
+  margin-top: 10px;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+
+.title-wrap .dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.title-wrap .dots span {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  animation: bounce 1.5s ease-in-out infinite;
+}
+
+.title-wrap .dots span:nth-child(1) { background: var(--accent); animation-delay: 0s; }
+.title-wrap .dots span:nth-child(2) { background: var(--accent2); animation-delay: 0.2s; }
+.title-wrap .dots span:nth-child(3) { background: var(--accent3); animation-delay: 0.4s; }
+.title-wrap .dots span:nth-child(4) { background: var(--accent4); animation-delay: 0.6s; }
+
+@keyframes bounce {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* ── 转盘容器 ── */
+.wheel-container {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 20px 0;
+}
+
+.wheel-wrap {
+  position: relative;
+  width: 540px;
+  height: 540px;
+}
+
+/* ── 指针 ── */
+.pointer {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 56px;
+  z-index: 10;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+}
+
+.pointer svg { width: 100%; height: 100%; }
+
+/* ── 转盘SVG ── */
+#wheel {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 30px rgba(255,46,99,0.3));
+  transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+}
+
+/* ── 中心按钮 ── */
+.center-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  z-index: 10;
+  font-family: 'Bungee', cursive;
+  font-size: 22px;
+  color: #fff;
+  background: radial-gradient(circle at 30% 30%, var(--accent), #C70039);
+  box-shadow:
+    0 6px 20px rgba(255,46,99,0.5),
+    inset 0 -4px 10px rgba(0,0,0,0.3),
+    inset 0 4px 10px rgba(255,255,255,0.3);
+  transition: all 0.2s;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+}
+
+.center-btn:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.1);
+  box-shadow: 0 8px 30px rgba(255,46,99,0.7), inset 0 -4px 10px rgba(0,0,0,0.3), inset 0 4px 10px rgba(255,255,255,0.3);
+}
+
+.center-btn:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+.center-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* 中心按钮波点装饰 */
+.center-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 3px dashed var(--accent3);
+  animation: spin 8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── 结果展示 ── */
+.result-card {
+  position: relative;
+  z-index: 2;
+  margin-top: 25px;
+  padding: 20px 40px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255,255,255,0.1);
+  text-align: center;
+  min-width: 320px;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.5s;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.result-card.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.result-card h2 {
+  font-family: 'Bungee', cursive;
+  font-size: 2.2rem;
+  margin-bottom: 4px;
+}
+
+.result-card p {
+  color: var(--accent2);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* ── 设置按钮 ── */
+.settings-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 100;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+  color: #fff;
+  font-size: 20px;
+}
+.settings-btn:hover {
+  background: rgba(255,255,255,0.2);
+  transform: rotate(30deg);
+}
+
+/* ── 设置面板 ── */
+.settings-panel {
+  position: fixed;
+  top: 0;
+  right: -380px;
+  width: 360px;
+  max-width: 90vw;
+  height: 100vh;
+  background: rgba(26, 20, 40, 0.98);
+  backdrop-filter: blur(20px);
+  z-index: 200;
+  padding: 80px 24px 24px;
+  transition: right 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  overflow-y: auto;
+  border-left: 2px solid rgba(255,255,255,0.1);
+}
+.settings-panel.show {
+  right: 0;
+}
+
+.settings-panel h3 {
+  font-family: 'Bungee', cursive;
+  font-size: 1.4rem;
+  color: var(--accent3);
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.settings-panel .subtitle {
+  text-align: center;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.85rem;
+  margin-bottom: 24px;
+}
+
+.settings-panel .prob-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  transition: background 0.2s;
+}
+.settings-panel .prob-row:hover {
+  background: rgba(255,255,255,0.08);
+}
+
+.settings-panel .prob-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+}
+
+.settings-panel .prob-name {
+  flex: 1;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.settings-panel .prob-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-panel .prob-input {
+  width: 60px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.3);
+  color: #fff;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+.settings-panel .prob-input:focus {
+  outline: none;
+  border-color: var(--accent3);
+}
+
+.settings-panel .prob-percent {
+  color: rgba(255,255,255,0.5);
+  font-size: 0.9rem;
+  min-width: 40px;
+}
+
+.settings-panel .prob-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.settings-panel .prob-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.settings-panel .prob-btn.confirm {
+  background: var(--accent3);
+  color: #1a1428;
+}
+.settings-panel .prob-btn.confirm:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(255,217,61,0.4);
+}
+
+.settings-panel .prob-btn.reset {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+.settings-panel .prob-btn.reset:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.settings-panel .close-btn {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.settings-panel .close-btn:hover {
+  background: rgba(255,46,99,0.5);
+}
+
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 150;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.settings-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── 底部 ── */
+.footer {
+  position: relative;
+  z-index: 2;
+  margin-top: 30px;
+  padding: 20px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.3);
+}
+
+.footer .dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin: 0 4px;
+  animation: blink 2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* ── 响应式 ── */
+@media (max-width: 600px) {
+  .wheel-wrap { width: 92vw; height: 92vw; }
+  .center-btn { width: 80px; height: 80px; font-size: 18px; }
+  .title-wrap h1 { font-size: 2rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- 设置按钮 -->
+<button class="settings-btn" id="settingsBtn" onclick="toggleSettings()" title="设置概率">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"></circle>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+  </svg>
+</button>
+
+<!-- 设置面板遮罩 -->
+<div class="settings-overlay" id="settingsOverlay" onclick="toggleSettings()"></div>
+
+<!-- 设置面板 -->
+<div class="settings-panel" id="settingsPanel">
+  <button class="close-btn" onclick="toggleSettings()">&times;</button>
+  <h3>概率设置</h3>
+  <p class="subtitle">调整每个人的权重，数值越大概率越高</p>
+  <div id="probList"></div>
+  <div class="prob-actions">
+    <button class="prob-btn reset" onclick="resetProbabilities()">重置</button>
+    <button class="prob-btn confirm" onclick="saveProbabilities()">确认</button>
+  </div>
+</div>
+
+<!-- 浮动波点 -->
+<script>
+(function() {
+  const colors = ['#FF2E63','#08D9D6','#FFD93D','#6C5CE7'];
+  for (let i = 0; i < 12; i++) {
+    const d = document.createElement('div');
+    d.className = 'float-dot';
+    const size = 6 + Math.random() * 18;
+    d.style.width = size + 'px';
+    d.style.height = size + 'px';
+    d.style.background = colors[i % colors.length];
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.animationDelay = (Math.random() * 15) + 's';
+    d.style.animationDuration = (10 + Math.random() * 10) + 's';
+    document.body.appendChild(d);
+  }
+})();
+</script>
+
+<!-- 标题 -->
+<div class="title-wrap">
+  <h1>DISH DUTY ROULETTE</h1>
+  <p>Who washes the dishes today?</p>
+  <div class="dots">
+    <span></span><span></span><span></span><span></span>
+  </div>
+</div>
+
+<!-- 转盘 -->
+<div class="wheel-container">
+  <div class="wheel-wrap">
+    <!-- 指针 -->
+    <div class="pointer">
+      <svg viewBox="0 0 40 56">
+        <path d="M20 56 L4 12 Q4 4 12 4 L28 4 Q36 4 36 12 Z" fill="#FFD93D" stroke="#fff" stroke-width="2"/>
+        <circle cx="20" cy="18" r="5" fill="#1a1428"/>
+        <circle cx="13" cy="14" r="2" fill="#fff"/>
+        <circle cx="27" cy="14" r="2" fill="#fff"/>
+        <path d="M14 28 Q20 33 26 28" stroke="#1a1428" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <!-- 波点装饰 -->
+        <circle cx="10" cy="40" r="2" fill="#FF2E63"/>
+        <circle cx="30" cy="40" r="2" fill="#08D9D6"/>
+        <circle cx="20" cy="48" r="1.5" fill="#6C5CE7"/>
+      </svg>
+    </div>
+    <svg id="wheel" viewBox="0 0 500 500"></svg>
+    <button class="center-btn" id="spinBtn" onclick="spin()">SPIN!</button>
+  </div>
+</div>
+
+<!-- 结果 -->
+<div class="result-card" id="resultCard">
+  <h2 id="resultName"></h2>
+  <p id="resultMsg"></p>
+</div>
+
+<!-- 底部 -->
+<div class="footer">
+  Spin fairly <span class="dot"></span> Wash bravely <span class="dot"></span> No cheating
+</div>
+
+<script>
+// ── 人物数据 ──
+const friends = [
+  // 3女生
+  { id:'LL', name:'LL', gender:'F', color:'#FF6B9D',
+    hairStyle:'long-brown', bangs:false, glasses:false, hat:false, capType:null,
+    eyeType:'big', lipType:'thick', expression:'normal', skin:'#FFD9B5' },
+  { id:'TT', name:'TT', gender:'F', color:'#08D9D6',
+    hairStyle:'long-black', bangs:false, glasses:true, glassType:'big-frame', hat:true, capType:'cap',
+    eyeType:'normal', lipType:'normal', expression:'smirk', skin:'#FFD9B5' },
+  { id:'GG', name:'GG', gender:'F', color:'#FFD93D',
+    hairStyle:'long-reddish', bangs:true, glasses:true, glassType:'cat-eye', hat:false, capType:null,
+    eyeType:'normal', lipType:'normal', expression:'blank', skin:'#FFD9B5' },
+  // 5男生
+  { id:'BB', name:'BB', gender:'M', color:'#6C5CE7',
+    hairStyle:'short', bangs:false, glasses:true, glassType:'standard', hat:false, capType:null,
+    eyeType:'normal', lipType:'normal', expression:'normal', skin:'#F0C8A0' },
+  { id:'EE', name:'EE', gender:'M', color:'#00B894',
+    hairStyle:'short', bangs:false, glasses:true, glassType:'standard', hat:false, capType:null,
+    eyeType:'normal', lipType:'normal', expression:'squint-smile', skin:'#F0C8A0', faceType:'sharp' },
+  { id:'CC', name:'CC', gender:'M', color:'#E17055',
+    hairStyle:'mullet', bangs:false, glasses:false, hat:false, capType:null,
+    eyeType:'normal', lipType:'normal', expression:'normal', skin:'#F0C8A0' },
+  { id:'FF', name:'FF', gender:'M', color:'#0984E3',
+    hairStyle:'short', bangs:false, glasses:true, glassType:'thick-nerd', hat:false, capType:null,
+    eyeType:'normal', lipType:'normal', expression:'blank', skin:'#F0C8A0' },
+  { id:'JJ', name:'JJ', gender:'M', color:'#A29BFE',
+    hairStyle:'buzz', bangs:false, glasses:false, hat:false, capType:null,
+    eyeType:'normal', lipType:'normal', expression:'expressionless', skin:'#F0C8A0' },
+];
+
+// ── 波点色调色板 ──
+const sectorColors = ['#FF2E63','#08D9D6','#FFD93D','#6C5CE7','#00B894','#E17055','#0984E3','#A29BFE'];
+
+// ── 构建转盘 ──
+const N = friends.length;
+const cx = 250, cy = 250, R = 240;
+const anglePer = 360 / N;
+
+function buildWheel() {
+  const wheel = document.getElementById('wheel');
+  let html = '';
+
+  // defs - 波点pattern
+  html += '<defs>';
+  for (let i = 0; i < N; i++) {
+    const c = sectorColors[i];
+    // 波点pattern
+    html += `
+      <pattern id="dots${i}" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+        <rect width="24" height="24" fill="${c}" opacity="0.15"/>
+        <circle cx="12" cy="12" r="3" fill="${c}" opacity="0.5"/>
+      </pattern>`;
+  }
+  html += '</defs>';
+
+  // 外圈装饰
+  html += `<circle cx="${cx}" cy="${cy}" r="${R+8}" fill="none" stroke="#FFD93D" stroke-width="3" stroke-dasharray="8,4"/>`;
+
+  // 扇形
+  for (let i = 0; i < N; i++) {
+    const startAngle = i * anglePer - 90 - anglePer / 2;
+    const endAngle = startAngle + anglePer;
+    const rad1 = startAngle * Math.PI / 180;
+    const rad2 = endAngle * Math.PI / 180;
+
+    const x1 = cx + R * Math.cos(rad1);
+    const y1 = cy + R * Math.sin(rad1);
+    const x2 = cx + R * Math.cos(rad2);
+    const y2 = cy + R * Math.sin(rad2);
+
+    const path = `M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`;
+
+    html += `<path d="${path}" fill="${sectorColors[i]}" stroke="#fff" stroke-width="3"/>`;
+    html += `<path d="${path}" fill="url(#dots${i})" />`;
+
+    // 头像位置 - 扇形中心
+    const midAngle = (startAngle + endAngle) / 2;
+    const midRad = midAngle * Math.PI / 180;
+    const avatarR = R * 0.62;
+    const ax = cx + avatarR * Math.cos(midRad);
+    const ay = cy + avatarR * Math.sin(midRad);
+
+    // 名字位置 - 更靠外
+    const nameR = R * 0.88;
+    const nx = cx + nameR * Math.cos(midRad);
+    const ny = cy + nameR * Math.sin(midRad);
+
+    // 头像
+    html += `<g transform="translate(${ax-45}, ${ay-45})">`;
+    html += buildAvatarSVG(friends[i], 90);
+    html += `</g>`;
+
+    // 名字
+    html += `<text x="${nx}" y="${ny}" text-anchor="middle" dominant-baseline="middle"
+              font-family="'Bungee', cursive" font-size="18" fill="#fff"
+              style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5); paint-order: stroke;"
+              stroke="#1a1428" stroke-width="3">${friends[i].name}</text>`;
+  }
+
+  // 中心圆装饰
+  html += `<circle cx="${cx}" cy="${cy}" r="58" fill="#1a1428" stroke="#FFD93D" stroke-width="4"/>`;
+  html += `<circle cx="${cx}" cy="${cy}" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>`;
+
+  wheel.innerHTML = html;
+}
+
+// ── 头像SVG生成器 ──
+function buildAvatarSVG(friend, size) {
+  const s = size;
+  const c = friend.color;
+  let svg = `<svg width="${s}" height="${s}" viewBox="0 0 100 100">`;
+
+  // 背景圆 + 波点
+  svg += `<circle cx="50" cy="50" r="48" fill="#fff" stroke="${c}" stroke-width="3"/>`;
+  svg += `<defs><pattern id="bgdots_${friend.id}" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse">
+    <circle cx="5" cy="5" r="1.5" fill="${c}" opacity="0.15"/></pattern></defs>`;
+  svg += `<circle cx="50" cy="50" r="45" fill="url(#bgdots_${friend.id})"/>`;
+
+  // ── 帽子（如果有） ──
+  if (friend.hat && friend.capType === 'cap') {
+    svg += `<path d="M22 42 Q22 28 50 28 Q78 28 78 42 L78 46 L22 46 Z" fill="#333"/>`;
+    svg += `<path d="M20 46 L80 46 L82 52 L18 52 Z" fill="#333"/>`;
+    svg += `<circle cx="35" cy="35" r="3" fill="${c}" opacity="0.6"/>`;
+    svg += `<circle cx="65" cy="35" r="3" fill="${c}" opacity="0.6"/>`;
+  }
+
+  // ── 头发 ──
+  if (!friend.hat) {
+    if (friend.hairStyle === 'long-brown') {
+      // LL: 中长发深棕色，中分无刘海
+      svg += `<path d="M25 40 Q20 55 22 78 L30 78 Q28 58 30 45 Z" fill="#3B2014"/>`;
+      svg += `<path d="M75 40 Q80 55 78 78 L70 78 Q72 58 70 45 Z" fill="#3B2014"/>`;
+      svg += `<path d="M28 38 Q30 20 50 18 Q70 20 72 38 L68 36 Q50 30 32 36 Z" fill="#3B2014"/>`;
+    } else if (friend.hairStyle === 'long-black') {
+      // TT有帽子，头发被帽子覆盖大部分，只露一点
+      svg += `<path d="M24 42 Q22 60 24 78 L30 78 Q28 60 28 44 Z" fill="#1a1a1a"/>`;
+      svg += `<path d="M76 42 Q78 60 76 78 L70 78 Q72 60 72 44 Z" fill="#1a1a1a"/>`;
+    } else if (friend.hairStyle === 'long-reddish') {
+      // GG: 红棕色长发，齐刘海
+      svg += `<path d="M22 38 Q18 55 20 80 L30 80 Q26 60 28 42 Z" fill="#8B3A1A"/>`;
+      svg += `<path d="M78 38 Q82 55 80 80 L70 80 Q74 60 72 42 Z" fill="#8B3A1A"/>`;
+      svg += `<path d="M25 30 Q30 18 50 16 Q70 18 75 30 L75 42 L25 42 Z" fill="#8B3A1A"/>`;
+      // 齐刘海
+      svg += `<path d="M26 38 Q35 42 50 42 Q65 42 74 38 L74 44 L26 44 Z" fill="#8B3A1A"/>`;
+    } else if (friend.hairStyle === 'short') {
+      // BB/EE/FF: 短发
+      svg += `<path d="M26 36 Q28 22 50 20 Q72 22 74 36 L72 38 Q50 30 28 38 Z" fill="#2C2C2C"/>`;
+      if (friend.id === 'FF') {
+        // FF书呆子，头发更乱一点
+        svg += `<path d="M28 34 L30 28 L32 35 M35 30 L37 24 L39 31" stroke="#2C2C2C" stroke-width="2" fill="none"/>`;
+      }
+    } else if (friend.hairStyle === 'mullet') {
+      // CC: 鲻鱼头，中分
+      svg += `<path d="M26 38 L22 55 L28 55 L30 40 Z" fill="#2C2C2C"/>`;
+      svg += `<path d="M74 38 L78 55 L72 55 L70 40 Z" fill="#2C2C2C"/>`;
+      svg += `<path d="M28 36 Q30 22 50 20 Q70 22 72 36 L70 34 Q50 28 30 34 Z" fill="#2C2C2C"/>`;
+      // 中分线
+      svg += `<line x1="50" y1="24" x2="50" y2="36" stroke="#1a1a1a" stroke-width="1.5"/>`;
+    } else if (friend.hairStyle === 'buzz') {
+      // JJ: 寸头很圆
+      svg += `<path d="M28 35 Q30 24 50 22 Q70 24 72 35 L70 38 Q50 32 30 38 Z" fill="#3C3C3C"/>`;
+    }
+  }
+
+  // ── 脸 ──
+  const faceW = friend.faceType === 'sharp' ? 34 : 36;
+  const faceX = 50 - faceW/2;
+  if (friend.faceType === 'sharp') {
+    // EE 尖脸
+    svg += `<path d="M${faceX} 40 Q${faceX} 62 50 72 Q${faceX+faceW} 62 ${faceX+faceW} 40 Z" fill="${friend.skin}"/>`;
+  } else {
+    svg += `<ellipse cx="50" cy="52" rx="${faceW/2}" ry="16" fill="${friend.skin}"/>`;
+  }
+
+  // ── 眼镜 ──
+  if (friend.glasses) {
+    if (friend.glassType === 'big-frame') {
+      // TT: 大框眼镜
+      svg += `<rect x="30" y="46" width="16" height="12" rx="2" fill="rgba(255,255,255,0.2)" stroke="#333" stroke-width="2"/>`;
+      svg += `<rect x="54" y="46" width="16" height="12" rx="2" fill="rgba(255,255,255,0.2)" stroke="#333" stroke-width="2"/>`;
+      svg += `<line x1="46" y1="52" x2="54" y2="52" stroke="#333" stroke-width="2"/>`;
+    } else if (friend.glassType === 'cat-eye') {
+      // GG: 猫眼框眼镜
+      svg += `<path d="M28 48 L44 44 L44 54 L28 56 Z" fill="rgba(255,255,255,0.2)" stroke="#1a1a1a" stroke-width="2"/>`;
+      svg += `<path d="M72 48 L56 44 L56 54 L72 56 Z" fill="rgba(255,255,255,0.2)" stroke="#1a1a1a" stroke-width="2"/>`;
+      svg += `<line x1="44" y1="49" x2="56" y2="49" stroke="#1a1a1a" stroke-width="2"/>`;
+    } else if (friend.glassType === 'thick-nerd') {
+      // FF: 大黑框书呆子眼镜
+      svg += `<rect x="29" y="45" width="18" height="14" rx="1" fill="rgba(255,255,255,0.15)" stroke="#1a1a1a" stroke-width="3.5"/>`;
+      svg += `<rect x="53" y="45" width="18" height="14" rx="1" fill="rgba(255,255,255,0.15)" stroke="#1a1a1a" stroke-width="3.5"/>`;
+      svg += `<line x1="47" y1="52" x2="53" y2="52" stroke="#1a1a1a" stroke-width="3.5"/>`;
+    } else {
+      // BB/EE: 普通眼镜
+      svg += `<circle cx="40" cy="52" r="7" fill="rgba(255,255,255,0.15)" stroke="#333" stroke-width="2"/>`;
+      svg += `<circle cx="60" cy="52" r="7" fill="rgba(255,255,255,0.15)" stroke="#333" stroke-width="2"/>`;
+      svg += `<line x1="47" y1="52" x2="53" y2="52" stroke="#333" stroke-width="2"/>`;
+    }
+  }
+
+  // ── 眼睛 ──
+  if (friend.expression === 'squint-smile') {
+    // EE 眯眼笑
+    svg += `<path d="M36 52 Q40 49 44 52" stroke="#1a1428" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+    svg += `<path d="M56 52 Q60 49 64 52" stroke="#1a1428" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  } else if (friend.expression === 'blank') {
+    // GG/FF 发呆
+    svg += `<circle cx="40" cy="52" r="2.5" fill="#1a1428"/>`;
+    svg += `<circle cx="60" cy="52" r="2.5" fill="#1a1428"/>`;
+  } else if (friend.expression === 'expressionless') {
+    // JJ 无表情
+    svg += `<line x1="37" y1="52" x2="43" y2="52" stroke="#1a1428" stroke-width="2.5" stroke-linecap="round"/>`;
+    svg += `<line x1="57" y1="52" x2="63" y2="52" stroke="#1a1428" stroke-width="2.5" stroke-linecap="round"/>`;
+  } else {
+    if (friend.eyeType === 'big') {
+      // LL 大眼睛
+      svg += `<ellipse cx="40" cy="52" rx="3.5" ry="4.5" fill="#1a1428"/>`;
+      svg += `<ellipse cx="60" cy="52" rx="3.5" ry="4.5" fill="#1a1428"/>`;
+      svg += `<circle cx="41" cy="51" r="1.2" fill="#fff"/>`;
+      svg += `<circle cx="61" cy="51" r="1.2" fill="#fff"/>`;
+    } else {
+      svg += `<circle cx="40" cy="52" r="2.8" fill="#1a1428"/>`;
+      svg += `<circle cx="60" cy="52" r="2.8" fill="#1a1428"/>`;
+      svg += `<circle cx="41" cy="51" r="1" fill="#fff"/>`;
+      svg += `<circle cx="61" cy="51" r="1" fill="#fff"/>`;
+    }
+  }
+
+  // ── 嘴巴 ──
+  if (friend.expression === 'smirk') {
+    // TT 歪嘴笑
+    svg += `<path d="M42 63 Q48 67 54 62 Q58 60 60 63" stroke="#1a1428" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  } else if (friend.expression === 'blank') {
+    // GG/FF 发呆小嘴
+    svg += `<line x1="45" y1="64" x2="55" y2="64" stroke="#1a1428" stroke-width="2" stroke-linecap="round"/>`;
+  } else if (friend.expression === 'expressionless') {
+    // JJ
+    svg += `<line x1="45" y1="64" x2="55" y2="64" stroke="#1a1428" stroke-width="2" stroke-linecap="round"/>`;
+  } else if (friend.expression === 'squint-smile') {
+    // EE
+    svg += `<path d="M44 63 Q50 68 56 63" stroke="#1a1428" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  } else {
+    if (friend.lipType === 'thick') {
+      // LL 厚嘴唇
+      svg += `<path d="M44 62 Q50 67 56 62" stroke="#C0392B" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      svg += `<path d="M43 63 Q50 69 57 63" stroke="#E8585C" stroke-width="2.5" fill="rgba(228,88,92,0.3)" stroke-linecap="round"/>`;
+    } else {
+      svg += `<path d="M45 63 Q50 66 55 63" stroke="#1a1428" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    }
+  }
+
+  // ── T恤领口（男生白T） ──
+  if (friend.gender === 'M') {
+    svg += `<path d="M35 82 L42 74 L50 78 L58 74 L65 82 L65 90 L35 90 Z" fill="#fff"/>`;
+    svg += `<circle cx="42" cy="86" r="2" fill="${c}" opacity="0.4"/>`;
+    svg += `<circle cx="58" cy="86" r="2" fill="${c}" opacity="0.4"/>`;
+  } else {
+    svg += `<path d="M36 82 L44 76 L56 76 L64 82 L64 90 L36 90 Z" fill="${c}" opacity="0.8"/>`;
+    svg += `<circle cx="44" cy="85" r="2" fill="#fff" opacity="0.4"/>`;
+    svg += `<circle cx="56" cy="85" r="2" fill="#fff" opacity="0.4"/>`;
+  }
+
+  // ── 波点装饰（头像内） ──
+  svg += `<circle cx="20" cy="20" r="2.5" fill="${c}" opacity="0.3"/>`;
+  svg += `<circle cx="80" cy="22" r="2" fill="${c}" opacity="0.3"/>`;
+  svg += `<circle cx="18" cy="78" r="2" fill="${c}" opacity="0.3"/>`;
+  svg += `<circle cx="82" cy="78" r="2.5" fill="${c}" opacity="0.3"/>`;
+
+  svg += `</svg>`;
+  return svg;
+}
+
+// ── 概率配置 ──
+let probabilities = [];
+const STORAGE_KEY = 'dishwheel_probabilities';
+
+function loadProbabilities() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      probabilities = JSON.parse(saved);
+      return;
+    }
+  } catch (e) {}
+  resetProbabilities();
+}
+
+function resetProbabilities() {
+  probabilities = friends.map(() => 100); // 默认每人权重100
+  probabilities[3] = 1;
+  probabilities[4] = 999;
+  saveToStorage();
+  renderProbList();
+}
+
+function saveToStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(probabilities));
+  } catch (e) {}
+}
+
+function saveProbabilities() {
+  const inputs = document.querySelectorAll('.prob-input');
+  probabilities = Array.from(inputs).map(input => {
+    const val = parseInt(input.value) || 0;
+    return Math.max(0, Math.min(1000, val));
+  });
+  saveToStorage();
+  toggleSettings();
+}
+
+function renderProbList() {
+  const container = document.getElementById('probList');
+  if (!container) return;
+  
+  const totalWeight = probabilities.reduce((a, b) => a + b, 0);
+  
+  let html = '';
+  friends.forEach((friend, i) => {
+    const weight = probabilities[i] || 0;
+    const percent = totalWeight > 0 ? ((weight / totalWeight) * 100).toFixed(1) : '0.0';
+    html += `
+      <div class="prob-row">
+        <div class="prob-avatar" style="background:${friend.color}">${friend.name}</div>
+        <span class="prob-name">${friend.name}</span>
+        <div class="prob-input-wrap">
+          <input type="number" class="prob-input" value="${weight}" min="0" max="1000" data-index="${i}">
+          <span class="prob-percent">${percent}%</span>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+  
+  // 实时更新百分比
+  container.querySelectorAll('.prob-input').forEach(input => {
+    input.addEventListener('input', updatePercentages);
+  });
+}
+
+function updatePercentages() {
+  const inputs = document.querySelectorAll('.prob-input');
+  const values = Array.from(inputs).map(input => parseInt(input.value) || 0);
+  const total = values.reduce((a, b) => a + b, 0);
+  
+  inputs.forEach((input, i) => {
+    const percent = total > 0 ? ((values[i] / total) * 100).toFixed(1) : '0.0';
+    const row = input.closest('.prob-row');
+    if (row) {
+      row.querySelector('.prob-percent').textContent = percent + '%';
+    }
+  });
+}
+
+function toggleSettings() {
+  const panel = document.getElementById('settingsPanel');
+  const overlay = document.getElementById('settingsOverlay');
+  const isOpen = panel.classList.contains('show');
+  
+  if (isOpen) {
+    panel.classList.remove('show');
+    overlay.classList.remove('show');
+  } else {
+    renderProbList();
+    panel.classList.add('show');
+    overlay.classList.add('show');
+  }
+}
+
+// ── 带权重的随机选择 ──
+function weightedRandom() {
+  const totalWeight = probabilities.reduce((a, b) => a + b, 0);
+  if (totalWeight <= 0) return Math.floor(Math.random() * N);
+  
+  let random = Math.random() * totalWeight;
+  for (let i = 0; i < N; i++) {
+    random -= probabilities[i];
+    if (random <= 0) return i;
+  }
+  return N - 1;
+}
+
+// ── 转盘逻辑 ──
+let isSpinning = false;
+let currentRotation = 0;
+
+function spin() {
+  if (isSpinning) return;
+  isSpinning = true;
+
+  const btn = document.getElementById('spinBtn');
+  btn.disabled = true;
+  btn.textContent = '...';
+
+  document.getElementById('resultCard').classList.remove('show');
+
+  const minSpins = 5;
+  const extraSpin = Math.random() * anglePer - anglePer * 0.5;
+  const targetRotation = currentRotation + minSpins * 360 + extraSpin;
+
+  // 使用权重选择winner
+  const winner = weightedRandom();
+  
+  // 计算让指针指向winner扇形所需的角度
+  // 扇形winner的中心角度 = winner * anglePer（从顶部顺时针）
+  // 指针指向的角度 = (360 - finalAngle) % 360
+  // 要让指针指向winner，需要 (360 - finalAngle) % 360 ≈ winner * anglePer
+  // 即 finalAngle ≈ (360 - winner * anglePer) % 360
+  const targetPointerAngle = winner * anglePer;
+  const targetFinalAngle = (360 - targetPointerAngle) % 360;
+  
+  // 调整targetRotation使最终角度接近targetFinalAngle
+  const baseRotation = Math.floor(targetRotation / 360) * 360;
+  const adjustedRotation = baseRotation + targetFinalAngle + extraSpin;
+
+  const finalAngle = adjustedRotation % 360;
+  const pointerAngle = (360 - finalAngle) % 360;
+  const verifyWinner = Math.round(pointerAngle / anglePer) % N;
+
+  const wheel = document.getElementById('wheel');
+  wheel.style.transform = `rotate(${adjustedRotation}deg)`;
+
+  currentRotation = adjustedRotation;
+
+  setTimeout(() => {
+    showResult(verifyWinner);
+    btn.disabled = false;
+    btn.textContent = 'SPIN!';
+    isSpinning = false;
+  }, 5200);
+}
+
+function showResult(winnerIdx) {
+  const card = document.getElementById('resultCard');
+  const nameEl = document.getElementById('resultName');
+  const msgEl = document.getElementById('resultMsg');
+
+  const winner = friends[winnerIdx];
+  nameEl.textContent = winner.name;
+  nameEl.style.color = winner.color;
+  msgEl.textContent = `Today's dish hero! ${winner.gender === 'F' ? 'She' : 'He'}'s on duty!`;
+
+  card.classList.add('show');
+
+  // 撒波点特效
+  burstDots(winner.color);
+}
+
+// ── 撒点特效 ──
+function burstDots(color) {
+  const colors = [color, '#FFD93D', '#08D9D6', '#FF2E63', '#6C5CE7', '#fff'];
+  for (let i = 0; i < 30; i++) {
+    const d = document.createElement('div');
+    d.style.position = 'fixed';
+    d.style.width = (6 + Math.random() * 10) + 'px';
+    d.style.height = d.style.width;
+    d.style.borderRadius = '50%';
+    d.style.background = colors[i % colors.length];
+    d.style.left = '50%';
+    d.style.top = '50%';
+    d.style.zIndex = '100';
+    d.style.pointerEvents = 'none';
+
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 100 + Math.random() * 200;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+
+    d.style.transition = 'all 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+    document.body.appendChild(d);
+
+    requestAnimationFrame(() => {
+      d.style.transform = `translate(${dx}px, ${dy}px) scale(0)`;
+      d.style.opacity = '0';
+    });
+
+    setTimeout(() => d.remove(), 1600);
+  }
+}
+
+// ── 初始化 ──
+loadProbabilities();
+buildWheel();
+</script>
+</body>
+</html>
