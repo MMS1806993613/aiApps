@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C-C-A-T 四维人格观察量表 V1.1</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #1a1d24;
+    --card2: #22262f;
+    --accent: #7c8cff;
+    --accent2: #4ad6a5;
+    --accent3: #ffb86b;
+    --accent4: #ff7a9e;
+    --text: #e6e8ee;
+    --muted: #9aa0b0;
+    --border: #2a2f3a;
+    --shadow: 0 8px 32px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 18px 80px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  header h1 {
+    font-size: 2.2em;
+    margin: 0 0 8px;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3), var(--accent4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header .subtitle {
+    color: var(--muted);
+    font-size: 1.05em;
+  }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 26px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  .section h2 {
+    margin-top: 0;
+    font-size: 1.3em;
+    color: var(--accent2);
+    border-left: 4px solid var(--accent2);
+    padding-left: 12px;
+    margin-bottom: 18px;
+  }
+  .instructions {
+    color: var(--muted);
+    font-size: 0.97em;
+  }
+  .instructions b { color: var(--text); }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    margin: 14px 0 6px;
+  }
+  .legend span {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .legend span b { color: var(--accent); }
+
+  .question {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    transition: border-color .2s, transform .15s;
+  }
+  .question:hover { border-color: var(--accent); }
+  .q-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .q-num {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 0.95em;
+  }
+  .q-tag {
+    font-size: 0.78em;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .tag-C1 { background: rgba(124,140,255,.18); color: var(--accent); }
+  .tag-C2 { background: rgba(74,214,165,.18); color: var(--accent2); }
+  .tag-A  { background: rgba(255,184,107,.18); color: var(--accent3); }
+  .tag-T  { background: rgba(255,122,158,.18); color: var(--accent4); }
+  .q-text {
+    font-size: 1em;
+    color: var(--text);
+    flex: 1 1 100%;
+    margin-top: 4px;
+  }
+  .options {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 10px;
+  }
+  .opt {
+    flex: 1 1 110px;
+    text-align: center;
+  }
+  .opt input[type="radio"] { display: none; }
+  .opt label {
+    display: block;
+    padding: 9px 6px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 0.92em;
+    color: var(--muted);
+    transition: all .2s;
+    user-select: none;
+  }
+  .opt label:hover { border-color: var(--accent); color: var(--text); }
+  .opt input:checked + label {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border-color: transparent;
+    font-weight: 600;
+    box-shadow: 0 2px 12px rgba(124,140,255,.35);
+  }
+
+  .btn-row {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  button {
+    border: none;
+    padding: 13px 30px;
+    border-radius: 10px;
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+    color: #fff;
+  }
+  button:hover { transform: translateY(-2px); }
+  .btn-calc {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 4px 18px rgba(124,140,255,.4);
+  }
+  .btn-reset {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-reset:hover { color: var(--text); border-color: var(--accent4); }
+
+  .result {
+    display: none;
+    margin-top: 28px;
+  }
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .score-card {
+    border-radius: 14px;
+    padding: 20px 18px;
+    text-align: center;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    position: relative;
+    overflow: hidden;
+  }
+  .score-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: .12;
+    border-radius: 14px;
+  }
+  .score-card.C1::before { background: var(--accent); }
+  .score-card.C2::before { background: var(--accent2); }
+  .score-card.A::before  { background: var(--accent3); }
+  .score-card.T::before  { background: var(--accent4); }
+  .score-card .label {
+    font-size: 0.9em; color: var(--muted); margin-bottom: 6px;
+  }
+  .score-card .value {
+    font-size: 2.4em; font-weight: 700;
+  }
+  .score-card.C1 .value { color: var(--accent); }
+  .score-card.C2 .value { color: var(--accent2); }
+  .score-card.A  .value { color: var(--accent3); }
+  .score-card.T  .value { color: var(--accent4); }
+  .score-card .sub {
+    font-size: 0.82em; color: var(--muted); margin-top: 4px;
+  }
+  .bar-chart {
+    margin: 10px 0 24px;
+  }
+  .bar-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .bar-label {
+    width: 90px; font-size: 0.9em; color: var(--muted);
+    text-align: right; flex-shrink: 0;
+  }
+  .bar-track {
+    flex: 1; height: 14px; background: var(--card2);
+    border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%; border-radius: 8px;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+    width: 0;
+  }
+  .bar-fill.C1 { background: linear-gradient(90deg, var(--accent), #a3aeff); }
+  .bar-fill.C2 { background: linear-gradient(90deg, var(--accent2), #7be3c1); }
+  .bar-fill.A  { background: linear-gradient(90deg, var(--accent3), #ffd29a); }
+  .bar-fill.T  { background: linear-gradient(90deg, var(--accent4), #ffaabf); }
+  .bar-val { width: 50px; font-size: 0.9em; color: var(--text); }
+
+  .sub-scores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .sub-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .sub-card h4 {
+    margin: 0 0 10px; font-size: 0.95em;
+    color: var(--accent2);
+  }
+  .sub-item {
+    display: flex; justify-content: space-between;
+    font-size: 0.88em; color: var(--muted);
+    padding: 3px 0;
+  }
+  .sub-item b { color: var(--text); }
+
+  .interpretation {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+  }
+  .interpretation h3 {
+    margin-top: 0; font-size: 1.1em;
+    color: var(--accent);
+  }
+  .interpretation p, .interpretation li {
+    color: var(--muted); font-size: 0.94em;
+  }
+  .interpretation b { color: var(--text); }
+
+  .progress-wrap {
+    margin: 18px 0 6px;
+  }
+  .progress-bar {
+    height: 8px; background: var(--card2);
+    border-radius: 6px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .3s;
+  }
+  .progress-text {
+    font-size: 0.85em; color: var(--muted);
+    text-align: right; margin-top: 4px;
+  }
+
+  .toast {
+    position: fixed; bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent); color: #fff;
+    padding: 12px 28px; border-radius: 10px;
+    font-weight: 600; opacity: 0;
+    transition: all .35s; z-index: 999;
+    box-shadow: 0 6px 24px rgba(124,140,255,.5);
+  }
+  .toast.show {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+
+  footer {
+    text-align: center; color: var(--muted);
+    font-size: 0.85em; margin-top: 40px;
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 24px 10px 60px; }
+    header h1 { font-size: 1.6em; }
+    .section { padding: 20px 14px; }
+    .opt { flex: 1 1 45%; }
+    .bar-label { width: 70px; font-size: 0.82em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>C-C-A-T 四维人格观察量表</h1>
+    <div class="subtitle">Version 1.1 · 40题完整版 · 自动计分</div>
+  </header>
+
+  <!-- 说明 -->
+  <div class="section">
+    <h2>答题说明</h2>
+    <div class="instructions">
+      <p>每题请选择最符合你<b>现实中真实状态</b>的选项，而不是你"希望成为"的样子。</p>
+      <div class="legend">
+        <span><b>①</b> 强烈不同意</span>
+        <span><b>②</b> 不同意</span>
+        <span><b>③</b> 不确定 / 视情况</span>
+        <span><b>④</b> 同意</span>
+        <span><b>⑤</b> 强烈同意</span>
+      </div>
+      <p style="margin-top:10px; font-size:.9em;">
+        量表包含四个维度：<br>
+        <b style="color:var(--accent)">C1 认知谦逊</b> ·
+        <b style="color:var(--accent2)">C2 认知灵活性</b> ·
+        <b style="color:var(--accent3)">A 自主性</b> ·
+        <b style="color:var(--accent4)">T 情绪调节</b>
+      </p>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">已完成 0 / 40 题</div>
+    </div>
+  </div>
+
+  <!-- 题目区域 -->
+  <div class="section" id="questionsSection">
+    <h2>正式答题</h2>
+    <div id="questions"></div>
+  </div>
+
+  <!-- 按钮 -->
+  <div class="btn-row">
+    <button class="btn-calc" onclick="calculate()">📊 计算我的结果</button>
+    <button class="btn-reset" onclick="resetAll()">🔄 重置全部</button>
+  </div>
+
+  <!-- 结果 -->
+  <div class="result" id="result"></div>
+
+  <footer>
+    C-C-A-T 四维人格观察量表 V1.1 · 仅供自我观察与反思参考<br>
+    本量表不构成任何临床诊断或专业心理评估
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== 题目数据 ========== */
+const QUESTIONS = [
+  { id:1,  dim:"C1", text:"即使一个成年人的生活选择与我的价值观完全不同，只要没有伤害他人，我仍然认为他有权这么生活。" },
+  { id:2,  dim:"C1", reverse:true, text:"如果一个观点听起来非常符合我的直觉，我通常不太需要进一步寻找证据。" },
+  { id:3,  dim:"A",  reverse:true, text:"即使我已经意识到一件事情对自己有害，我有时仍然很难真正停止它。" },
+  { id:4,  dim:"T",  text:"别人对我的负面评价，通常不会明显改变我对自己的基本判断。" },
+  { id:5,  dim:"C1", reverse:true, text:"如果一个人能力很强，我会自然地认为他应该拥有比普通人更多的决定权。" },
+  { id:6,  dim:"C2", text:"当我发现自己原来的判断可能是错误的时，我通常愿意公开承认并修改它。" },
+  { id:7,  dim:"A",  text:"我能够拒绝自己不愿意做的事情，即使对方因此不高兴。" },
+  { id:8,  dim:"T",  reverse:true, text:"在人际关系中，我比较容易担心别人突然离开我或不再需要我。" },
+  { id:9,  dim:"C1", reverse:true, text:"如果一个传统观念已经存在了几百年，我会倾向于认为它至少有一定道理。" },
+  { id:10, dim:"C2", text:"面对一个与自己观点相反的结论，我首先会关注它的证据，而不是它是否符合我的立场。" },
+  { id:11, dim:"A",  text:"我知道自己应该采取什么行动，但因为情绪、惰性或恐惧而长期拖延的情况比较少。" },
+  { id:12, dim:"T",  reverse:true, text:"当亲近的人突然对我冷淡时，我很容易反复思考自己是不是做错了什么。" },
+  { id:13, dim:"C1", reverse:true, text:"父母即使已经年迈，也有权要求成年子女按照自己的意愿生活。" },
+  { id:14, dim:"C2", text:"看到一个成功案例时，我通常会意识到：成功案例本身不能证明某种方法一定有效。" },
+  { id:15, dim:"T",  text:"在压力很大的时候，我仍然能够比较清楚地判断什么事情应该做、什么事情不应该做。" },
+  { id:16, dim:"A",  reverse:true, text:"我很难真正接受别人对我的拒绝，即使理性上知道对方有这个权利。" },
+  { id:17, dim:"C1", reverse:true, text:"一个人如果出生在更高的社会阶层，他通常应该拥有更多社会资源和话语权。" },
+  { id:18, dim:"C2", text:"某人发现自己每次喝某种保健茶后身体感觉更好，便认为这种茶有治疗作用。面对这种情况，我通常会意识到，「同时发生」本身还不能证明前者导致了后者。" },
+  { id:19, dim:"A",  text:"我正在为一个明确的长期目标努力，而眼前有一个能够立刻让我获得快乐、但会明显影响这个目标的选择；在这种情况下，我通常能够放弃眼前的诱惑。" },
+  { id:20, dim:"T",  reverse:true, text:"当别人指出我的缺点时，我第一反应往往是为自己辩解，而不是判断对方说得是否有道理。" },
+  { id:21, dim:"C1", text:"即使我认为某个人的行为很愚蠢，只要后果主要由他自己承担，我仍然倾向于让他自己做决定。" },
+  { id:22, dim:"C2", reverse:true, text:"如果一个我信任的人告诉我某件事是真的，我通常会比较容易接受，而不会要求太多独立证据。" },
+  { id:23, dim:"A",  text:"我能够比较容易地结束一段已经明确伤害自己的关系。" },
+  { id:24, dim:"T",  reverse:true, text:"我的情绪有时会因为一些很小的事情发生明显波动，而且恢复需要较长时间。" },
+  { id:25, dim:"C1", reverse:true, text:"在家庭中，年长者天然应该拥有最终决定权。" },
+  { id:26, dim:"C2", text:"当新的证据与我的既有观点冲突时，我会认真考虑这个证据是否足以改变我的观点。" },
+  { id:27, dim:"A",  reverse:true, text:"我经常出现「道理都懂，但就是做不到」的情况。" },
+  { id:28, dim:"T",  reverse:true, text:"当亲近的人较长时间没有回复我的消息时，我有时会开始在意对方是不是对我有意见，或者反复猜测自己是不是做错了什么。" },
+  { id:29, dim:"C1", text:"如果一个人的性别、性取向或生活方式与传统规范不同，只要没有侵害他人，我认为社会没有理由强迫他改变。" },
+  { id:30, dim:"C2", text:"我能够区分「我觉得某件事情很可能发生」和「这件事情一定会发生」。" },
+  { id:31, dim:"T",  text:"当我意识到自己正在被情绪推动做决定时，我通常能够暂停下来。" },
+  { id:32, dim:"T",  reverse:true, text:"即使我知道某件事情发生严重问题的可能性并不高，我有时仍然会反复设想最坏的结果，并且很难让自己停止这种思考。" },
+  { id:33, dim:"C1", reverse:true, text:"为了维持家庭和谐，个人通常应该牺牲自己的重要人生选择。" },
+  { id:34, dim:"C2", text:"当一个观点来自我非常喜欢的人时，我判断它是否正确的标准仍然不会发生太大变化。" },
+  { id:35, dim:"A",  text:"我能够明确告诉别人自己的需求，而不是希望对方自己猜出来。" },
+  { id:36, dim:"T",  reverse:true, text:"别人对我的批评有时会让我产生明显的羞耻、愤怒或自我否定，而且这种情绪很难迅速消退。" },
+  { id:37, dim:"C1", text:"如果一个人违反了社会传统但没有伤害别人，我倾向于认为应该首先讨论他的行为是否真的侵犯了他人的权利，而不是讨论它是否「不像话」。" },
+  { id:38, dim:"C2", text:"当一个复杂问题没有足够信息时，我能够接受「目前不知道」，而不是急于得出结论。" },
+  { id:39, dim:"A",  text:"即使没有别人监督，我通常也能按照自己认可的长期目标行动。" },
+  { id:40, dim:"T",  reverse:true, text:"在亲密关系中，我有时会因为害怕失去对方，而做出一些自己事后并不认同的行为。" },
+];
+
+/* 子维度映射 */
+const SUB_DIM = {
+  C1: {
+    "权威与阶层偏见":   [5,17],
+    "传统与家庭权威":   [9,13,25,33],
+    "多元包容与自主权": [1,21,29,37],
+  },
+  C2: {
+    "证据意识":       [2,14,18,22],
+    "观点更新能力":   [6,10,26,34],
+    "不确定性容忍":   [30,38],
+  },
+  A: {
+    "行为自主性":     [3,11,19,27,39],
+    "拒绝与边界能力": [7,16,23,35],
+  },
+  T: {
+    "情绪稳定性":     [24,32,36],
+    "自我价值稳定":   [4,20],
+    "关系焦虑":       [8,12,28,40],
+    "情绪觉察与调节": [15,31],
+  }
+};
+
+const DIM_INFO = {
+  C1: { name:"认知谦逊", color:"var(--accent)",   tag:"tag-C1", icon:"🧠" },
+  C2: { name:"认知灵活性", color:"var(--accent2)", tag:"tag-C2", icon:"🔄" },
+  A:  { name:"自主性",   color:"var(--accent3)", tag:"tag-A",  icon:"💪" },
+  T:  { name:"情绪调节", color:"var(--accent4)", tag:"tag-T",  icon:"🌊" },
+};
+
+const OPTIONS = [
+  { val:1, label:"① 强烈不同意" },
+  { val:2, label:"② 不同意" },
+  { val:3, label:"③ 不确定/视情况" },
+  { val:4, label:"④ 同意" },
+  { val:5, label:"⑤ 强烈同意" },
+];
+
+/* ========== 渲染题目 ========== */
+function renderQuestions() {
+  const container = document.getElementById("questions");
+  let html = "";
+  QUESTIONS.forEach(q => {
+    const info = DIM_INFO[q.dim];
+    html += `
+    <div class="question" id="q${q.id}">
+      <div class="q-header">
+        <div class="q-num">${q.id}</div>
+        <span class="q-tag ${info.tag}">${info.icon} ${info.name}</span>
+        <div class="q-text">${q.text}</div>
+      </div>
+      <div class="options">
+        ${OPTIONS.map(o => `
+          <div class="opt">
+            <input type="radio" name="q${q.id}" id="q${q.id}o${o.val}" value="${o.val}">
+            <label for="q${q.id}o${o.val}">${o.label}</label>
+          </div>
+        `).join("")}
+      </div>
+    </div>`;
+  });
+  container.innerHTML = html;
+
+  /* 监听变化更新进度 */
+  document.querySelectorAll('input[type="radio"]').forEach(r => {
+    r.addEventListener("change", updateProgress);
+  });
+}
+
+function updateProgress() {
+  const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+  const pct = Math.round(answered / 40 * 100);
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressText").textContent = `已完成 ${answered} / 40 题`;
+}
+
+/* ========== 计分 ========== */
+function calculate() {
+  /* 收集答案 */
+  const answers = {};
+  let missing = [];
+  for (const q of QUESTIONS) {
+    const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+    if (!checked) { missing.push(q.id); continue; }
+    let v = parseInt(checked.value);
+    if (q.reverse) v = 6 - v; /* 反向计分 */
+    answers[q.id] = v;
+  }
+  if (missing.length > 0) {
+    showToast(`还有 ${missing.length} 题未作答（第 ${missing.slice(0,5).join(", ")}${missing.length>5?"...":""} 题），请完成后再计算。`);
+    /* 滚动到第一题未答 */
+    const el = document.getElementById("q" + missing[0]);
+    if (el) el.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+
+  /* 维度总分 */
+  const dims = { C1:0, C2:0, A:0, T:0 };
+  const dimCount = { C1:0, C2:0, A:0, T:0 };
+  QUESTIONS.forEach(q => {
+    dims[q.dim] += answers[q.id];
+    dimCount[q.dim]++;
+  });
+
+  /* 子维度分 */
+  const subs = {};
+  Object.keys(SUB_DIM).forEach(dim => {
+    subs[dim] = {};
+    Object.keys(SUB_DIM[dim]).forEach(subName => {
+      const ids = SUB_DIM[dim][subName];
+      subs[dim][subName] = ids.reduce((s,id)=> s + answers[id], 0);
+    });
+  });
+
+  renderResult(dims, dimCount, subs, answers);
+  document.getElementById("result").style.display = "block";
+  document.getElementById("result").scrollIntoView({behavior:"smooth"});
+  showToast("✅ 计算完成！");
+}
+
+/* ========== 结果渲染 ========== */
+function renderResult(dims, dimCount, subs, answers) {
+  const max = { C1:25, C2:20, A:25, T:25 }; /* 各维度最大分 */
+  const dimOrder = ["C1","C2","A","T"];
+  const el = document.getElementById("result");
+
+  /* 总分卡 */
+  let html = `<div class="section"><h2>📊 四维总分</h2><div class="score-grid">`;
+  dimOrder.forEach(d => {
+    const info = DIM_INFO[d];
+    const pct = Math.round(dims[d] / max[d] * 100);
+    let level = pct >= 80 ? "高" : pct >= 60 ? "中高" : pct >= 40 ? "中等" : pct >= 20 ? "中低" : "低";
+    html += `
+      <div class="score-card ${d}">
+        <div class="label">${info.icon} ${info.name}</div>
+        <div class="value">${dims[d]}</div>
+        <div class="sub">/ ${max[d]} · ${level}水平</div>
+      </div>`;
+  });
+  html += `</div>`;
+
+  /* 条形图 */
+  html += `<div class="bar-chart">`;
+  dimOrder.forEach(d => {
+    const info = DIM_INFO[d];
+    const pct = Math.round(dims[d] / max[d] * 100);
+    html += `
+      <div class="bar-row">
+        <div class="bar-label">${info.icon} ${info.name}</div>
+        <div class="bar-track"><div class="bar-fill ${d}" data-w="${pct}"></div></div>
+        <div class="bar-val">${dims[d]} / ${max[d]}</div>
+      </div>`;
+  });
+  html += `</div></div>`;
+
+  /* 子维度 */
+  html += `<div class="section"><h2>🔍 子维度明细</h2><div class="sub-scores">`;
+  dimOrder.forEach(d => {
+    const info = DIM_INFO[d];
+    html += `<div class="sub-card"><h4 style="color:${info.color}">${info.icon} ${info.name}</h4>`;
+    Object.keys(subs[d]).forEach(subName => {
+      const sv = subs[d][subName];
+      const cnt = SUB_DIM[d][subName].length;
+      html += `<div class="sub-item"><span>${subName}</span><b>${sv} / ${cnt*5}</b></div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+
+  /* 解读 */
+  html += `<div class="section"><h2>💡 结果解读</h2>`;
+  dimOrder.forEach(d => {
+    const info = DIM_INFO[d];
+    const pct = dims[d] / max[d];
+    let desc = "";
+    if (d === "C1") {
+      if (pct >= .8) desc = "你在认知谦逊上表现优秀，能尊重不同生活方式与观点，较少被权威、阶层或传统偏见所束缚。";
+      else if (pct >= .6) desc = "你总体上能保持开放态度，但在面对权威、传统或阶层议题时，可能仍有部分默认假设值得审视。";
+      else if (pct >= .4) desc = "你对不同观点的包容度处于中等水平，某些权威或传统观念可能仍在潜移默化地影响你的判断。";
+      else desc = "你较容易接受权威观点或传统规范，对不同生活方式的包容度有限，建议有意识地练习「观点去中心化」。";
+    } else if (d === "C2") {
+      if (pct >= .8) desc = "你具备很强的认知灵活性，善于依据证据更新观点，并能坦然接受不确定性。";
+      else if (pct >= .6) desc = "你通常能依据新证据调整判断，但在某些议题上可能仍有确认偏误的倾向。";
+      else if (pct >= .4) desc = "你在观点更新上存在一定阻力，面对与自己立场冲突的信息可能倾向于忽略或反驳。";
+      else desc = "你较难根据新证据改变已有观点，可能习惯用直觉或立场先行的方式做判断，建议练习「反向思考」。";
+    } else if (d === "A") {
+      if (pct >= .8) desc = "你的自主性很强，能坚持自己的目标与边界，较少被他人期待或即时诱惑所左右。";
+      else if (pct >= .6) desc = "你多数时候能坚持自我，但在面对亲密关系或权威压力时，边界感可能偶尔动摇。";
+      else if (pct >= .4) desc = "你在自主行动与拒绝他人方面存在一定困难，拖延或迎合他人的情况时有发生。";
+      else desc = "你的自主性偏弱，容易受他人影响或陷入拖延，建议从小事开始练习「主动选择」与「温和拒绝」。";
+    } else if (d === "T") {
+      if (pct >= .8) desc = "你的情绪调节能力出色，能在压力下保持清醒，不易被批评或关系波动过度影响。";
+      else if (pct >= .6) desc = "你多数时候能管理好自己的情绪，但在亲密关系冲突或突发压力下仍有提升空间。";
+      else if (pct >= .4) desc = "你的情绪稳定性中等，容易因小事波动或被他人评价影响，恢复时间有时较长。";
+      else desc = "你的情绪调节面临较大挑战，关系焦虑和负面评价容易引发强烈反应，建议学习情绪觉察与 grounding 技巧。";
+    }
+    html += `
+      <div class="interpretation">
+        <h3 style="color:${info.color}">${info.icon} ${info.name} · ${Math.round(pct*100)}分位</h3>
+        <p>${desc}</p>
+      </div>`;
+  });
+  html += `</div>`;
+
+  /* 逐题明细（折叠） */
+  html += `<div class="section"><h2>📋 逐题作答明细</h2><div style="max-height:400px;overflow:auto;">`;
+  QUESTIONS.forEach(q => {
+    const v = answers[q.id];
+    const info = DIM_INFO[q.dim];
+    html += `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:.88em;">
+      <span><span style="color:${info.color}">[${info.name}]</span> 第${q.id}题 → 得分 <b>${v}</b>${q.reverse?" <small style='color:var(--muted)'>(反向)</small>":""}</span>
+    </div>`;
+  });
+  html += `</div></div>`;
+
+  el.innerHTML = html;
+
+  /* 动画条形图 */
+  setTimeout(() => {
+    document.querySelectorAll(".bar-fill").forEach(b => {
+      b.style.width = b.dataset.w + "%";
+    });
+  }, 100);
+}
+
+/* ========== 工具 ========== */
+function resetAll() {
+  if (!confirm("确定要清空所有作答吗？")) return;
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.getElementById("result").style.display = "none";
+  document.getElementById("result").innerHTML = "";
+  updateProgress();
+  showToast("已重置所有题目");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+/* ========== 初始化 ========== */
+renderQuestions();
+updateProgress();
+</script>
+</body>
+</html>
