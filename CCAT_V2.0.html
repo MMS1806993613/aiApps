@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C-C-A-T 四维人格观察量表 V2.0</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#17202a;--muted:#667085;--line:#e4e7ec;--accent:#111827;--accent2:#374151;--soft:#f2f4f7;--ok:#067647;--warn:#b54708;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:auto;padding:24px 16px 64px}.hero{background:linear-gradient(135deg,#111827,#4b5563);color:white;padding:30px;border-radius:22px;margin-bottom:18px}.hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:6px 0;opacity:.9}.notice,.settings,.q,.result{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.notice{background:#fff8eb;border-color:#fedf89}.small{font-size:13px;color:var(--muted)}.progress{position:sticky;top:0;z-index:10;background:rgba(245,246,248,.94);backdrop-filter:blur(10px);padding:10px 0}.bar{height:8px;background:#e4e7ec;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#111827}.qnum{font-size:12px;color:var(--muted);font-weight:700}.qtitle{font-size:17px;font-weight:700;margin:5px 0 14px}.opts{display:grid;gap:9px}.opt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}.opt:hover{background:var(--soft)}.opt input{margin-top:4px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer}.primary{background:#111827;color:white}.secondary{background:white;border:1px solid var(--line)}.danger{background:#fff1f0;color:var(--danger);border:1px solid #fecdca}.hidden{display:none}.settings summary{cursor:pointer;font-weight:700}.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.settings input,.settings select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:white}.scoregrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.score{border:1px solid var(--line);border-radius:14px;padding:14px}.score b{display:block}.score strong{font-size:28px}.meter{height:8px;background:#eef0f2;border-radius:99px;margin:8px 0}.meter i{display:block;height:100%;background:#374151;border-radius:99px}.good{color:var(--ok)}.warn{color:var(--warn)}.dangertext{color:var(--danger)}.section{margin-top:24px}.section h2{font-size:20px}.section h3{font-size:16px;margin-bottom:5px}.reportbox{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line);padding:16px;border-radius:12px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.scoregrid,.settings-grid,.grid2{grid-template-columns:1fr 1fr}.hero h1{font-size:25px}}@media(max-width:520px){.scoregrid,.settings-grid,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="hero">
+<h1>C-C-A-T 四维人格观察量表 V2.0</h1>
+<p>全情境化行为题 · 本地结果缓存 · 可选 AI 结构化分析</p>
+<p class="small" style="color:#e5e7eb">Civilization · Cognition · Agency · Trauma Load</p>
+</section>
+
+<div class="notice">
+<b>隐私与安全：</b>答题结果默认只保存在本浏览器的 localStorage，不上传服务器。AI 分析只有在你主动点击“生成 AI 分析”时才会发送。<b>不要把 API Key 写死在公开网页中</b>；本页面要求你在本机输入，并仅保存在本浏览器。若把网页发给别人，他们不会获得你的 Key。
+</div>
+
+<div class="settings">
+<details>
+<summary>AI 分析设置</summary>
+<div class="settings-grid">
+<div><label>API 类型<br><select id="provider"><option value="openai">OpenAI-compatible（DeepSeek）</option><option value="anthropic">Anthropic-compatible（DeepSeek）</option></select></label></div>
+<div><label>模型<br><input id="model" value="deepseek-v4-flash"></label></div>
+<div style="grid-column:1/-1"><label>API Key（仅本机保存）<br><input id="apikey" type="password" placeholder="输入你的 API Key"></label></div>
+<div style="grid-column:1/-1"><label>Base URL<br><input id="baseurl"></label></div>
+</div>
+<p class="small">你提供的 Key 不会被写入这个 HTML 文件。默认 Base URL 根据上方类型自动切换。公开部署时，直接在浏览器调用第三方 API 会暴露 Key 给使用者；正式多人部署建议改为自己的后端代理。</p>
+</details>
+</div>
+
+<div class="progress"><div id="ptext" class="small">已完成 0 / 40</div><div class="bar"><i id="pbar"></i></div></div>
+<form id="quiz"></form>
+
+<div class="actions">
+<button class="btn primary" type="button" onclick="submitQuiz()">生成结果</button>
+<button class="btn secondary" type="button" onclick="aiAnalyze()">生成 AI 深度分析</button>
+<button class="btn secondary" type="button" onclick="exportResult()">导出结果 JSON</button>
+<button class="btn danger" type="button" onclick="clearAll()">清空本地结果</button>
+</div>
+<div id="status" class="small"></div>
+<div id="result" class="result hidden"></div>
+</div>
+
+<script>
+const QUESTIONS=[
+{t:"你负责一个团队项目。成员A专业能力最强，但没有正式管理职位；项目进入关键决策阶段。你会更倾向于：",o:["因为他能力最强，所以让他在所有事情上拥有最终决定权","让他负责自己最专业的部分，但重大事项仍按团队授权和责任范围决定","无论能力如何，所有成员必须拥有完全相同的决策权","让职位最高的人决定，即使他的专业能力明显不足","视谁更有话语权而定，不特别区分专业能力与决策权限"]},
+{t:"你看到一篇文章声称“某保健茶能显著降低某疾病风险”，文章只有一名用户的前后对比经历，没有对照实验。你会：",o:["因为案例很具体，所以基本相信有效","暂时认为可能有效，但不会把个案当作因果证据","只要是天然产品，就认为风险很低且值得尝试","因为没有双盲实验，就直接断定一定无效","主要看文章作者是否是专业人士"]},
+{t:"你已经连续数月因为熬夜导致白天状态明显下降。你决定从今晚开始早睡，但到了晚上又开始刷视频。你通常最接近：",o:["知道有害但仍会继续，而且很难改变","先把手机放远、设置限制或改变环境，再执行计划","只要第二天状态不好就彻底放弃这个计划","认为意志力问题不重要，等自己自然想睡再说","通常会先刷一会儿，之后再决定是否早睡"]},
+{t:"你在会议中犯了一个确实存在的错误，上级当众指出了它。你认为他的语气并不好。会后你通常会：",o:["先判断错误本身是否存在，再决定是否需要回应他的表达方式","因为被当众批评很难受，所以之后尽量不再讨论这件事","马上解释自己为什么其实没错","认为被批评说明自己能力不行","等情绪平复后重新检查事实，并在必要时修正方案"]},
+{t:"你和朋友讨论一个社会问题。朋友的观点与你完全相反，但他的论证有完整证据。你通常会：",o:["因为观点不同而减少对他的信任","先检查证据和推理，再决定是否改变自己的观点","认为双方观点都有道理，因此不再判断","只要多数人支持自己的观点，就坚持原判断","即使不接受结论，也会区分‘我不同意’和‘对方没有权利这么想’"]},
+{t:"父母强烈反对你成年后的职业选择，并表示如果你坚持就不再提供经济帮助。你有独立生活能力。你更倾向于：",o:["因为父母是长辈，所以最终应听父母的","认真考虑父母意见，但最终由自己承担人生选择","为了家庭关系，放弃这个职业选择","只要父母反对，就说明这个选择可能是不孝的","认为成年人的重大人生选择原则上属于本人自主范围"]},
+{t:"一个同事连续三次让你替他完成本应由他负责的工作，而你自己也有截止日期。你会：",o:["继续帮忙，避免他不高兴","明确说明这次不能代做，并可以提供有限的建议","直接替他完成，因为关系比工作重要","先答应，之后再看自己有没有时间","明确拒绝，但如果对方遇到真正的紧急困难，会根据情况提供帮助"]},
+{t:"你和亲近的人约好见面，对方临时取消，没有解释原因。你知道他最近工作很忙。你通常会：",o:["立刻认为关系出现严重问题","会短暂在意，但通常先接受存在多种解释","反复检查自己之前说过的话，寻找是不是得罪了他","直接质问对方为什么不重视自己","等待更多信息，如果长期出现类似模式再讨论关系问题"]},
+{t:"你所在家庭有一条延续多年的传统，年轻人必须按照长辈指定的方式选择专业和职业。你认为这种传统：",o:["存在很久，所以本身就应继续","可以保留文化意义，但不能自动决定成年人的人生选择","只要长辈经验更多，就应该继续服从","年轻人不遵守就是不尊重长辈","应该根据它是否实际有益来判断，而不是根据存在时间判断"]},
+{t:"你的朋友说一种疗法‘我家用了几十年都有效’，但没有可靠研究。你会：",o:["因为长期使用过，所以认为有效","把个人经验视为信息，但仍需要更可靠证据判断疗效","只要很多人相信，就认为有效","因为传统疗法都不可信，所以直接否定","先问有没有对照研究、重复结果和其他可能解释"]},
+{t:"你正在为半年后的重要目标存钱。一件很想买的东西会让目标延后一个月。你会：",o:["通常直接买，因为机会难得","如果它不是必要品，通常会推迟购买以维持长期计划","先买下来，再想办法弥补一个月","只要心情不好就买来奖励自己","根据长期目标的重要性和购买带来的实际收益做取舍"]},
+{t:"亲近的人突然连续几小时没有回复你，你知道他平时工作很忙。你发现自己开始想‘是不是对我有意见’。通常你会：",o:["不断发送消息确认关系是否正常","注意到这种想法，但通常会等更多信息","因为这种想法出现，就认为关系确实有问题","开始回想最近所有互动并寻找负面信号","如果只是偶发情况通常不采取行动；若成为稳定模式再沟通"]},
+{t:"你成年后选择了一种父母非常不喜欢的生活方式，只要你自己承担后果且没有伤害他人。你会认为：",o:["父母不同意就应该放弃","可以听取父母意见，但最终应由本人决定","为了证明独立而完全不考虑父母意见","父母年龄更大，所以拥有最终决定权","原则上尊重成年人的自主选择，同时承担相应后果"]},
+{t:"某人使用一种产品后症状刚好消失，他认为产品治好了自己。你会：",o:["只要前后发生变化，就认为有因果","认为产品可能有效，但需要考虑自然恢复、安慰剂等解释","因为他亲身体验过，所以没有必要研究","如果没有研究，就认定一定无效","区分‘可能有关’与‘已经证明因果’"]},
+{t:"你在高压状态下与人发生激烈争执，已经明显愤怒。你最可能：",o:["继续争论直到把自己的观点说清楚","意识到情绪正在影响判断，先暂停，再决定是否继续","立即离开所有关系","说出一些伤人的话，之后再解释","如果必须处理，会尽量把情绪和事实问题分开"]},
+{t:"一个你非常在意的人明确拒绝继续一段关系。对方没有侮辱你，也没有恶意。你通常会：",o:["不断说服对方改变决定","很难受，但最终接受对方的选择","认为对方拒绝自己说明自己没有价值","通过施压、威胁或制造愧疚让对方留下","允许自己难过，同时尊重对方的边界"]},
+{t:"你认识两个人：A能力很强但出身普通；B能力一般但出生在非常富裕、有社会关系的家庭。一个机会只能给一个人。你会更倾向于：",o:["B，因为社会地位高的人本来就应该获得更多机会","主要看与机会相关的能力、贡献和实际条件","B，因为他的家庭资源可以带来更大影响力","A，因为普通出身的人永远应该优先","视具体机会的目标和规则决定，而不是把出身本身当作权利"]},
+{t:"你喝了一种新饮料，连续三天感觉睡得更好。你朋友说‘这证明它有改善睡眠的效果’。你会：",o:["同意，因为体验已经发生","认为这是一个值得继续观察的信号，但还不能证明因果","只要自己感觉有效，就不需要其他证据","因为三天太短，所以肯定完全没效果","会考虑安慰剂、同时改变的生活习惯等其他解释"]},
+{t:"你正在执行一个重要的长期计划，朋友突然邀请你参加一个会消耗大量时间的娱乐活动。你知道参加会降低计划完成概率。你通常会：",o:["直接参加，因为当下快乐更重要","根据计划的重要程度决定，若目标关键则拒绝或缩短活动","只要朋友邀请就参加","先答应，再想办法补救","通常能够为了更重要的长期目标放弃部分即时收益"]},
+{t:"领导指出你的方案存在事实错误，而且这个错误确实存在。你认为领导说话方式很不好。你通常会：",o:["先纠正领导的语气，再考虑事实","先检查事实是否正确；如果正确，就修正方案，同时另行处理沟通问题","因为语气不好，所以拒绝接受结论","马上寻找其他人证明自己没错","能够把‘他说得不好’和‘他说得对不对’分开"]},
+{t:"朋友准备辞掉稳定工作去做高风险职业。你认为这个决定很可能失败，但朋友有储蓄，也能承担后果。你会：",o:["尽力阻止他，直到他改变决定","明确说明风险和自己的判断，然后尊重他的最终选择","认为朋友做出错误决定就是不理性，不应支持","只要是朋友，就告诉他一定会成功","区分‘我认为这是错误决定’与‘我有权替他决定’"]},
+{t:"一个你信任的人推荐某种未经充分验证的疗法，并说自己使用后感觉很好。你会：",o:["因为信任他，所以基本相信","把他的体验作为线索，但不会把它当成疗效证明","因为是朋友推荐，所以可以直接使用","只要他说有效，就认为研究没有必要","会单独检查证据，而不是让关系替代证据"]},
+{t:"你发现恋爱对象长期在冲突中贬低你，已经沟通过多次但没有改善。你有能力独立生活。你会：",o:["因为舍不得，所以继续维持","在评估改善可能性后，若模式持续会选择结束关系","只要对方道歉一次就完全忽略过去","认为恋爱本来就需要忍耐","会把关系带来的实际损害与自己的依恋感分开评估"]},
+{t:"朋友无意中说了一句你觉得可能是在讽刺你的话，但这句话也有完全正常的解释。当天晚上你通常会：",o:["反复回想并逐渐确信对方是在针对自己","注意到自己的不舒服，但保留多种解释","立即决定以后减少和他接触","找其他人确认他是不是讨厌自己","等更多行为证据，而不是仅凭一句模糊的话下结论"]},
+{t:"家庭聚餐时，长辈与你发生重大意见冲突，并说‘我们年龄比你大，所以最终应该听我们的’。你会：",o:["因为他们年龄更大，所以接受最终决定权","尊重他们经验，但认为年龄本身不能决定谁拥有最终决定权","为了避免冲突直接服从","认为长辈永远错误，所以完全反对","根据问题本身的事实、责任和相关能力判断，而不是仅依据年龄"]},
+{t:"你在项目开始前预测结果A，最终结果明显是B，而且证据充分。你会：",o:["寻找理由说明其实自己原来的判断也没错","重新检查预测依据，并找出自己错在哪里","认为结果只是运气，不需要改变观点","避免再讨论这个项目","根据新证据更新自己的判断，并保留对预测模型的反思"]},
+{t:"你计划每天早起锻炼。连续一周你都在闹钟响后继续睡觉，即使知道这会影响计划。你最可能：",o:["继续要求自己‘明天一定做到’，但不改变方法","改变环境或流程，例如提前准备、远离手机、调整睡眠时间","认为自己只是缺乏意志力，所以继续硬扛","暂时放弃锻炼计划","分析为什么执行失败，再调整具体行为方案"]},
+{t:"亲近的人几个小时没回复。你知道他大概率只是忙，但这种不确定性让你开始反复猜测。你通常会：",o:["连续追问，直到得到解释","先允许不确定性存在，等合理时间后再决定是否询问","把沉默解释成对方不在乎自己","立即停止联系，以避免继续受伤","如果没有其他异常信号，通常不会仅凭这件事改变对关系的判断"]},
+{t:"朋友告诉你，他决定不结婚也不要孩子。你非常喜欢传统家庭模式。你会：",o:["认为他迟早应该改变，否则人生不完整","可以表达自己的看法，但最终认为这是他的成年人生选择","不断劝他直到改变决定","认为不结婚的人不负责任","把个人偏好与对方是否拥有选择权分开"]},
+{t:"一个投资项目你估计有70%的成功概率。朋友问‘那是不是基本肯定成功？’你会：",o:["认为70%已经接近肯定","说明70%意味着仍有明显失败概率","因为自己判断过，所以把它当成大概率必然结果","认为概率没有实际意义","会根据风险大小进一步讨论70%到底意味着什么"]},
+{t:"你和伴侣争吵，发现自己越来越愤怒，并产生‘现在必须把话说清楚’的冲动。你会：",o:["继续争论直到对方接受自己的观点","意识到状态已经影响沟通，先暂停并约定之后再谈","提高音量让对方认真听","直接结束关系","如果没有紧急事项，会优先恢复状态再处理问题"]},
+{t:"你准备坐飞机，事故概率极低，但突然想到事故发生后的各种后果。你明知道概率很低，却开始反复想象，而且很难停止。你通常：",o:["会一直搜索事故信息直到安心","会注意到这种思考，但通常能把注意力转回现实任务","因为想到事故，就认为自己不应该坐飞机","反复询问别人保证飞机一定安全","如果发现思考已经失去实际价值，会主动停止继续模拟最坏情况"]},
+{t:"你获得一个非常重要的外地工作机会，父母反对，因为你离开后他们会觉得冷清。你有能力承担离开后的生活。你会：",o:["为了不让父母失望而放弃","认真考虑他们的实际需求，但不把他们的情绪自动等同于自己的义务","完全不考虑父母的感受","认为只要父母反对就说明工作选择错误","在照顾合理家庭责任的同时保留自己的重大人生选择权"]},
+{t:"你最信任的朋友提出一个完全不同于你的解释，而且暂时没有足够证据判断。你会：",o:["因为信任他，所以倾向于接受","把他的解释当作一个假设，等待证据","认为朋友之间应该有相同观点","只要自己原来的观点更符合直觉就坚持","能够同时保留多个解释，不急于站队"]},
+{t:"你最近因为伴侣经常加班而感到孤独，希望增加陪伴时间，但担心提出要求会显得不体谅。你会：",o:["什么都不说，等对方自己发现","明确表达自己的感受和具体需求，同时听取对方的实际情况","用冷淡或生气暗示对方应该明白","直接要求对方减少工作","尝试把‘我的需求’和‘对方必须满足我的要求’区分开"]},
+{t:"领导当众指出你犯了一个错误。错误确实是你的，但表达方式让你很难堪。之后你通常：",o:["反复回想，觉得自己很差","承认错误，同时把领导表达方式与自己的能力价值分开","开始考虑以后不要再承担重要工作","反复想象别人怎么看自己","如果情绪持续影响行动，会主动处理情绪并回到具体问题"]},
+{t:"朋友准备穿一种当地很少见、很多人认为‘不正常’的衣服出门。它没有侵犯任何人的权利。你会：",o:["劝他不要穿，以免别人觉得奇怪","觉得奇怪也可以，但不认为自己有权要求他改变","认为社会规范本身就应该被遵守","如果是朋友，就要求他不要给大家添麻烦","把‘我不喜欢’与‘他有没有权利这么做’分开"]},
+{t:"你和朋友讨论一个复杂问题。现有信息不足以判断谁正确。朋友要求你马上选边。你会：",o:["为了避免显得没立场而选择一边","明确说目前证据不足，并说明还需要什么信息","根据直觉选一个","选择自己更喜欢的观点","接受‘暂时不知道’也是一种合理结论"]},
+{t:"你下班后没人监督你完成一个重要任务。你原本已经安排好时间，但当天非常累。你通常：",o:["只要没人知道，就推迟到以后","根据任务重要程度调整计划，但通常会完成关键部分","直接放弃，因为没人监督","等到最后一刻再做","即使没人监督，也会按照自己认可的目标承担责任"]},
+{t:"伴侣提出暂时分开，你非常害怕失去对方。为了让对方留下，你最可能：",o:["答应任何条件，即使明显违背自己的原则","表达自己的感受和愿望，但不会因为害怕失去而无限突破自己的边界","威胁对方或制造愧疚","立即切断所有联系以避免受伤","会很难受，但仍尽量保持对自己长期利益和原则的判断"]}
+];
+
+const keys=[
+"C1","C2","A","C1","C1","C2","A","T","C1","C2",
+"A","T","C1","C2","A","T","C1","C2","A","C2",
+"C1","C2","A","T","C1","C2","A","T","C1","C2",
+"A","T","C1","C2","A","T","C1","C2","A","T"
+];
+
+// 每题5个选项。这里不是“正确答案”，而是行为倾向；计分映射按维度设计。
+// 每个选项对应该题所属维度的 1~5 强度；其余维度不计。
+// C/T的方向：C越高=文明越高；T越高=创伤残留越高。
+const weights=[
+[5,4,2,1,5],[1,4,3,2,1],[1,5,2,3,2],[5,3,1,1,4],[4,5,2,1,4],
+[1,5,2,1,5],[2,5,1,3,5],[2,4,5,4,1],[2,5,1,2,5],[2,4,1,2,5],
+[2,5,1,3,5],[3,4,5,4,1],[2,5,1,2,5],[1,4,2,1,5],[1,5,2,1,5],
+[2,4,5,1,4],[5,4,3,2,5],[1,4,2,1,5],[1,5,2,3,5],[1,5,2,1,5],
+[1,4,2,1,5],[1,4,2,3,5],[1,5,2,3,5],[5,3,1,4,2],[1,5,2,1,5],
+[2,5,1,3,5],[1,5,2,3,5],[2,4,5,3,1],[1,4,2,1,5],[1,5,2,3,5],
+[1,5,2,4,5],[1,4,2,5,1],[2,5,1,3,5],[1,5,2,3,5],[2,5,1,3,5],
+[1,4,2,5,1],[2,5,1,3,5],[1,5,2,3,5],[2,5,1,3,5],[1,4,2,5,2]
+];
+
+const subgroups={
+"C1":{"主体平等与自主":[1,6,13,17,21,25,29,33,37],"权力与边界":[5,9]},
+"C2":{"证据与因果":[2,10,14,18,22,30],"修正与不确定性":[6,26,34,38]},
+"A":{"自控与执行":[3,11,19,27,31,39],"边界与关系行动":[7,15,23,35]},
+"T":{"关系安全与评价敏感":[8,12,16,24,28,36,40],"警觉与灾难化":[4,32]}
+};
+
+function build(){
+ const f=document.getElementById("quiz");
+ QUESTIONS.forEach((q,i)=>{
+  const box=document.createElement("div"); box.className="q";
+  box.innerHTML=`<div class="qnum">第 ${i+1} / 40 · ${keys[i]}</div><div class="qtitle">${q.t}</div><div class="opts">
+  ${q.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}"><span>${String.fromCharCode(65+j)}. ${o}</span></label>`).join("")}</div>`;
+  f.appendChild(box);
+ });
+ f.addEventListener("change",()=>{saveAnswers();progress()});
+ document.getElementById("provider").addEventListener("change",setBase);
+ document.getElementById("model").addEventListener("input",saveSettings);
+ document.getElementById("apikey").addEventListener("input",saveSettings);
+ document.getElementById("baseurl").addEventListener("input",saveSettings);
+ load();
+}
+function setBase(){document.getElementById("baseurl").value=document.getElementById("provider").value==="anthropic"?"https://api.deepseek.com/anthropic":"https://api.deepseek.com";saveSettings()}
+function progress(){let n=0;for(let i=0;i<40;i++)if(document.querySelector(`input[name=q${i}]:checked`))n++;document.getElementById("ptext").textContent=`已完成 ${n} / 40`;document.getElementById("pbar").style.width=(n/40*100)+"%"}
+function saveAnswers(){const a={};for(let i=0;i<40;i++){const e=document.querySelector(`input[name=q${i}]:checked`);if(e)a[i]=+e.value}localStorage.setItem("ccat_answers_v2",JSON.stringify(a))}
+function saveSettings(){localStorage.setItem("ccat_settings_v2",JSON.stringify({provider:provider.value,model:model.value,apikey:apikey.value,baseurl:baseurl.value}))}
+function load(){
+ const s=JSON.parse(localStorage.getItem("ccat_settings_v2")||"null"); if(s){provider.value=s.provider||"openai";model.value=s.model||"deepseek-v4-flash";apikey.value=s.apikey||"";baseurl.value=s.baseurl||""} else setBase();
+ const a=JSON.parse(localStorage.getItem("ccat_answers_v2")||"{}");Object.entries(a).forEach(([i,v])=>{const e=document.querySelector(`input[name="q${i}"][value="${v}"]`);if(e)e.checked=true});
+ progress();
+ const old=localStorage.getItem("ccat_result_v2");if(old){document.getElementById("result").classList.remove("hidden");document.getElementById("result").innerHTML=old}
+}
+function answers(){const a=[];for(let i=0;i<40;i++){const e=document.querySelector(`input[name="q${i}"]:checked`);if(!e)return null;a.push(+e.value)}return a}
+function score(a){
+ const sums={C1:[],C2:[],A:[],T:[]};for(let i=0;i<40;i++)sums[keys[i]].push(weights[i][a[i]]);
+ const r={};for(const k in sums)r[k]=sums[k].reduce((x,y)=>x+y,0)/sums[k].length;
+ return r;
+}
+function subscore(a,items,k){
+ const vals=items.map(n=>weights[n-1][a[n-1]]);return vals.reduce((x,y)=>x+y,0)/vals.length;
+}
+function level(s,t=false){
+ if(t){if(s<=2)return["低","当前创伤性影响较弱","good"];if(s<=3)return["中等偏低","存在一定敏感点，但通常不是主要驱动力","good"];if(s<=4)return["中等","存在需要结合情境观察的心理负荷","warn"];if(s<=4.5)return["偏高","可能明显影响关系或压力状态下的行为","warn"];return["高","当前创伤性模式可能成为重要行为驱动力","dangertext"]}
+ if(s<2)return["极低","该维度倾向明显偏弱","dangertext"];if(s<3)return["偏低","存在较明显短板","dangertext"];if(s<4)return["中等","存在明显情境差异","warn"];if(s<4.6)return["偏高","总体表现较强","good"];return["很高","表现非常突出","good"];
+}
+function localReport(a,s){
+ let h=`<h2>本地 C-C-A-T 结果</h2><p class="small">结果依据40个行为情境的选择生成。这里没有把某个选项定义为普遍正确答案，而是根据情境中表现出的行为倾向映射到四维模型。</p><div class="scoregrid">`;
+ for(const k of ["C1","C2","A","T"]){const l=level(s[k],k==="T");h+=`<div class="score"><b>${k}</b><strong>${s[k].toFixed(2)}</strong><div class="meter"><i style="width:${s[k]/5*100}%"></i></div><span class="${l[2]}">${l[0]}</span><div class="small">${l[1]}</div></div>`}
+ h+="</div><div class='section'><h2>四维解释</h2>";
+ const desc={C1:"文明：观察对他人主体性、平等、边界与自主选择的承认。",C2:"认知：观察证据意识、因果推理、概率思维、认知修正与承认未知。",A:"主体能力：观察自控、执行、边界、情绪调节与知行转化。",T:"创伤残留：观察关系不安全、评价敏感、灾难化与防御性模式；分数越高代表当前影响越强。"};
+ for(const k of ["C1","C2","A","T"]){const l=level(s[k],k==="T");h+=`<h3>${k} · ${l[0]}</h3><p>${desc[k]}</p>`}
+ h+="</div><div class='section'><h2>子项结构</h2><div class='grid2'>";
+ for(const k in subgroups)for(const n in subgroups[k]){const v=subscore(a,subgroups[k][n],k);h+=`<div class='score'><b>${k} · ${n}</b><strong>${v.toFixed(2)}</strong><div class='meter'><i style='width:${v/5*100}%'></i></div></div>`}
+ h+="</div></div>";
+ return h;
+}
+function submitQuiz(){
+ const a=answers();if(!a){alert("请完成全部40题。");return}
+ const s=score(a);const r=document.getElementById("result");r.classList.remove("hidden");r.innerHTML=localReport(a,s);localStorage.setItem("ccat_result_v2",r.innerHTML);r.scrollIntoView({behavior:"smooth"});
+}
+function makePrompt(a,s){
+ return `你是C-C-A-T人格观察模型分析器。请严格根据下列40道行为情境选择和四维分数生成详细人格结构报告。
+模型：
+C1文明=对他人作为独立主体的承认，包括平等、自由、边界、主体性。
+C2认知=证据、逻辑、因果、概率、认知修正和承认未知。
+A主体能力=自控、执行、情绪调节、边界、共情/心理理解、知行一致。
+T创伤残留=当前安全感、关系评价敏感、警觉、防御等对行为的影响；T越高表示当前影响越强。
+重要：不要诊断疾病；不要根据单一道题过度推断；区分稳定倾向和情境反应；指出证据不足之处；不要把C1/C2/A/T加总成一个人格总分。
+请输出：
+1. 四维分数和区间解释；
+2. 每个维度的核心特征；
+3. 每个维度内部子项；
+4. 四维之间的相互作用；
+5. 主要优势；
+6. 主要短板；
+7. 可能的内部矛盾；
+8. 压力、亲密关系、冲突、长期目标等场景下的预测；
+9. 最值得现实观察的3-5个行为假设；
+10. 对结果可信度的评价。
+测试者40题选择（1-5，0=A，1=B，2=C，3=D，4=E）：${JSON.stringify(a)}
+本地计算分数：${JSON.stringify(s)}
+请用中文，结构化、具体、克制，不要使用临床诊断语言。`;
+}
+async function aiAnalyze(){
+ const a=answers();if(!a){alert("请完成全部40题。");return}
+ const key=apikey.value.trim();if(!key){alert("请先在“AI分析设置”中输入API Key。");return}
+ saveSettings();const s=score(a);status.textContent="正在请求 AI 分析……";
+ try{
+  let content="";
+  if(provider.value==="openai"){
+   const url=baseurl.value.replace(/\/$/,"")+"/chat/completions";
+   const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model.value,messages:[{role:"system",content:"你是严谨的人格结构分析器。不要诊断疾病，不把问卷结果当成临床结论。"},{"role":"user",content:makePrompt(a,s)}],temperature:.25})});
+   const j=await res.json();if(!res.ok)throw new Error(j.error?.message||JSON.stringify(j));content=j.choices?.[0]?.message?.content||"未收到有效内容";
+  }else{
+   const url=baseurl.value.replace(/\/$/,"")+"/v1/messages";
+   const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01"},body:JSON.stringify({model:model.value,max_tokens:6000,system:"你是严谨的人格结构分析器。不要诊断疾病，不把问卷结果当成临床结论。",messages:[{role:"user",content:makePrompt(a,s)}],temperature:.25})});
+   const j=await res.json();if(!res.ok)throw new Error(j.error?.message||JSON.stringify(j));content=(j.content||[]).map(x=>x.text||"").join("\\n");
+  }
+  const r=document.getElementById("result");r.classList.remove("hidden");r.innerHTML=localReport(a,s)+`<div class="section"><h2>AI 深度分析</h2><div class="reportbox">${escapeHtml(content)}</div></div>`;localStorage.setItem("ccat_result_v2",r.innerHTML);status.textContent="AI 分析完成，结果已缓存到本机。";r.scrollIntoView({behavior:"smooth"});
+ }catch(e){status.textContent="AI 请求失败："+e.message;alert("AI 分析失败："+e.message)}
+}
+function escapeHtml(x){return x.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function exportResult(){const a=answers();if(!a){alert("请完成全部40题。");return}const s=score(a);const blob=new Blob([JSON.stringify({version:"CCAT V2.0",timestamp:new Date().toISOString(),answers:a,scores:s},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const el=document.createElement("a");el.href=url;el.download="CCAT-result.json";el.click();URL.revokeObjectURL(url)}
+function clearAll(){if(!confirm("确定清除本机保存的答案、设置和结果吗？"))return;localStorage.removeItem("ccat_answers_v2");localStorage.removeItem("ccat_result_v2");localStorage.removeItem("ccat_settings_v2");location.reload()}
+build();
+</script>
+</body>
+</html>
