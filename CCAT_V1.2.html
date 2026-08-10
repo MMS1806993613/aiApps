@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C-C-A-T 四维人格观察量表 V1.2</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#374151;--accent2:#111827;--good:#166534;--warn:#92400e;--bad:#991b1b}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+.container{max-width:900px;margin:auto;padding:28px 16px 60px}.hero{background:linear-gradient(135deg,#111827,#374151);color:#fff;border-radius:20px;padding:32px;margin-bottom:20px}
+h1{margin:0 0 8px;font-size:30px}.subtitle{opacity:.85}.notice{background:#fff7ed;border:1px solid #fed7aa;padding:14px 16px;border-radius:12px;margin:18px 0}
+.progress{position:sticky;top:0;z-index:5;background:rgba(245,246,248,.94);backdrop-filter:blur(8px);padding:10px 0}.bar{height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden}.bar>div{height:100%;background:#374151;width:0}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}.qnum{font-size:13px;color:var(--muted);font-weight:700}.question{font-size:17px;font-weight:600;margin:5px 0 16px}.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.scale label{cursor:pointer;text-align:center;border:1px solid var(--line);border-radius:10px;padding:9px 4px;font-size:13px;color:#4b5563}.scale input{display:none}.scale label:has(input:checked){background:#111827;color:#fff;border-color:#111827}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.btn{border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}.primary{background:#111827;color:#fff}.secondary{background:#fff;border:1px solid var(--line)}
+.hidden{display:none}.result{background:#fff;border-radius:18px;padding:24px;margin-top:22px;border:1px solid var(--line)}.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.score{border:1px solid var(--line);border-radius:14px;padding:15px}.score strong{display:block;font-size:26px}.meter{height:8px;background:#eee;border-radius:99px;margin:8px 0}.meter i{display:block;height:100%;background:#374151;border-radius:99px}.section{margin-top:26px}.tag{display:inline-block;padding:3px 9px;border-radius:999px;background:#f3f4f6;font-size:12px;margin:2px}.warning{color:var(--warn)}.good{color:var(--good)}.bad{color:var(--bad)}.small{font-size:13px;color:var(--muted)}.result h2{margin-bottom:8px}.result h3{margin-top:22px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:650px){.scores{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.scale label{font-size:11px;padding:8px 2px}}
+</style>
+</head>
+<body>
+<div class="container">
+<section class="hero">
+<h1>C-C-A-T 四维人格观察量表</h1>
+<div class="subtitle">Civilization · Cognition · Agency · Trauma Load｜V1.2</div>
+<p>40道情境化选择题，用于结构化观察价值底座、认知方式、主体能力与当前创伤残留。</p>
+</section>
+
+<div class="notice">
+<strong>说明：</strong>这是自我观察工具，不是临床心理测验，也不能诊断人格障碍、创伤或其他精神/医学问题。结果应理解为“当前自我报告下的画像”。
+</div>
+
+<div class="progress"><div id="progressText" class="small">已完成 0 / 40</div><div class="bar"><div id="bar"></div></div></div>
+
+<form id="quiz"></form>
+<div class="actions">
+<button class="btn primary" type="button" onclick="submitQuiz()">生成详细结果</button>
+<button class="btn secondary" type="button" onclick="resetQuiz()">清空重答</button>
+</div>
+
+<div id="result" class="result hidden"></div>
+</div>
+
+<script>
+const questions=[
+"即使一个成年人的生活选择与我的价值观完全不同，只要没有伤害他人，我仍然认为他有权这么生活。",
+"如果一个观点听起来非常符合我的直觉，我通常不太需要进一步寻找证据。",
+"例如，我已经意识到熬夜、抽烟、暴饮暴食、沉迷游戏或拖延等行为正在明显影响自己的生活，但即使知道它们对自己有害，我有时仍然很难真正停止。",
+"别人对我的负面评价，通常不会明显改变我对自己的基本判断。",
+"例如，在一个团队中，如果某个人明显比其他成员更有能力、更有经验，我会自然地认为他应该拥有比其他成员更大的决策权。",
+"当我发现自己原来的判断可能是错误的时，我通常愿意公开承认并修改它。",
+"我能够拒绝自己不愿意做的事情，即使对方因此不高兴。",
+"在人际关系中，我比较容易担心别人突然离开我或不再需要我。",
+"如果一个传统观念已经存在了几百年，我会倾向于认为它至少有一定道理。",
+"面对一个与自己观点相反的结论，我首先会关注它的证据，而不是它是否符合我的立场。",
+"我知道自己应该采取什么行动，但因为情绪、惰性或恐惧而长期拖延的情况比较少。",
+"当亲近的人突然对我冷淡时，我很容易反复思考自己是不是做错了什么。",
+"父母即使已经年迈，也有权要求成年子女按照自己的意愿生活。",
+"看到一个成功案例时，我通常会意识到：成功案例本身不能证明某种方法一定有效。",
+"在压力很大的时候，我仍然能够比较清楚地判断什么事情应该做、什么事情不应该做。",
+"我很难真正接受别人对我的拒绝，即使理性上知道对方有这个权利。",
+"例如，如果一个人出生在非常富裕或社会地位很高的家庭，我会倾向于认为他理应拥有比普通人更多的社会资源和话语权。",
+"例如，某人发现自己每次喝某种保健茶后身体感觉更好，因此认为这种茶具有治疗作用。面对这种情况，我通常会意识到，“同时发生”本身还不能证明前者导致了后者。",
+"例如，我正在为一个明确的长期目标努力，而眼前有一个能够立刻让我获得快乐、但会明显影响这个目标的选择；在这种情况下，我通常能够放弃眼前的诱惑。",
+"当别人指出我的缺点时，我第一反应往往是为自己辩解，而不是判断对方说得是否有道理。",
+"即使我认为某个人的行为很愚蠢，只要后果主要由他自己承担，我仍然倾向于让他自己做决定。",
+"如果一个我信任的人告诉我某件事是真的，我通常会比较容易接受，而不会要求太多独立证据。",
+"我能够比较容易地结束一段已经明确伤害自己的关系。",
+"我的情绪有时会因为一些很小的事情发生明显波动，而且恢复需要较长时间。",
+"在家庭中，年长者天然应该拥有最终决定权。",
+"当新的证据与我的既有观点冲突时，我会认真考虑这个证据是否足以改变我的观点。",
+"例如，我很清楚自己应该早睡、锻炼、学习或完成某项工作，也知道继续拖延会带来不好的结果，但真正行动起来时却经常做不到。",
+"当亲近的人较长时间没有回复我的消息时，我有时会开始在意对方是不是对我有意见，或者反复猜测自己是不是做错了什么。",
+"如果一个人的性别、性取向或生活方式与传统规范不同，只要没有侵害他人，我认为社会没有理由强迫他改变。",
+"我能够区分“我觉得某件事情很可能发生”和“这件事情一定会发生”。",
+"当我意识到自己正在被情绪推动做决定时，我通常能够暂停下来。",
+"即使我知道某件事情发生严重问题的可能性并不高，我有时仍然会反复设想最坏的结果，并且很难让自己停止这种思考。",
+"为了维持家庭和谐，个人通常应该牺牲自己的重要人生选择。",
+"当一个观点来自我非常喜欢的人时，我判断它是否正确的标准仍然不会发生太大变化。",
+"我能够明确告诉别人自己的需求，而不是希望对方自己猜出来。",
+"别人对我的批评有时会让我产生明显的羞耻、愤怒或自我否定，而且这种情绪很难迅速消退。",
+"如果一个人违反了社会传统但没有伤害别人，我倾向于认为应该首先讨论他的行为是否真的侵犯了他人的权利，而不是讨论它是否“不像话”。",
+"当一个复杂问题没有足够信息时，我能够接受“目前不知道”，而不是急于得出结论。",
+"即使没有别人监督，我通常也能按照自己认可的长期目标行动。",
+"在亲密关系中，我有时会因为害怕失去对方，而做出一些自己事后并不认同的行为。"
+];
+
+const dims={
+C1:{name:"文明",desc:"是否承认他人是拥有独立权利、意志和尊严的主体。核心包括平等、自由、边界与主体性。",items:[1,5,9,13,17,21,25,29,33,37]},
+C2:{name:"认知",desc:"建立接近现实的世界模型，并根据证据修正判断的能力。",items:[2,6,10,14,18,22,26,30,34,38]},
+A:{name:"主体能力",desc:"理解自己、控制自己，并把判断转化为现实行动的能力；包括自控、执行、情绪调节、边界、共情和知行一致。",items:[3,7,11,15,19,23,27,31,35,39]},
+T:{name:"创伤残留",desc:"过去经历对当前心理系统的干扰程度，而非经历过多少创伤。分数越高表示当前影响越强。",items:[4,8,12,16,20,24,28,32,36,40]}
+};
+// false = 正向计分；true = 反向计分。
+// T维度中所有题均为“创伤残留”正向计分：原始1对应低残留，5对应高残留。
+// 其余三个维度中，低分题为反向题。
+const reverse=new Set([2,5,9,13,17,22,25,33,3,20,27,4,8,12,16,24,28,32,36]);
+function build(){
+ const q=document.getElementById("quiz");
+ questions.forEach((text,i)=>{
+   const n=i+1;
+   const div=document.createElement("div"); div.className="q";
+   div.innerHTML=`<div class="qnum">第 ${n} / 40 题</div><div class="question">${text}</div>
+   <div class="scale">${["强烈不同意","不同意","不确定 / 视情况","同意","强烈同意"].map((x,j)=>`<label><input type="radio" name="q${n}" value="${j+1}">${j+1}<br>${x}</label>`).join("")}</div>`;
+   q.appendChild(div);
+ });
+ q.addEventListener("change",updateProgress);
+}
+function updateProgress(){
+ let done=0; for(let i=1;i<=40;i++) if(document.querySelector(`input[name=q${i}]:checked`)) done++;
+ document.getElementById("progressText").textContent=`已完成 ${done} / 40`;
+ document.getElementById("bar").style.width=(done/40*100)+"%";
+}
+function level(s, isT=false){
+ if(isT){ if(s<=2)return ["低","当前创伤影响较弱","good"]; if(s<=4)return ["中等偏低","存在一定残留，但通常不构成主要人格驱动力","good"]; if(s<=6)return ["中等","存在值得观察的心理负荷","warning"]; if(s<=8)return ["偏高","创伤性模式可能明显影响当前行为","warning"]; return ["高","当前心理系统可能受到明显创伤性模式影响","bad"]; }
+ if(s<=2)return ["极低","该维度明显偏弱","bad"]; if(s<=4)return ["偏低","存在较明显短板","bad"]; if(s<=6)return ["中等","表现较为一般，存在明显情境差异","warning"]; if(s<=8)return ["偏高","该维度总体较强","good"]; return ["很高","该维度表现非常突出","good"];
+}
+function getScores(){
+ const vals={}; for(let i=1;i<=40;i++){const el=document.querySelector(`input[name=q${i}]:checked`); if(!el)return null; vals[i]=+el.value;}
+ const scores={};
+ Object.entries(dims).forEach(([k,d])=>{
+   let sum=0;
+   d.items.forEach(i=>{
+     let v=vals[i];
+     if(k==="T") sum+=v;
+     else sum+=reverse.has(i)?6-v:v;
+   });
+   scores[k]=sum/5; // 10-50 -> 2-10
+ });
+ return scores;
+}
+function subscore(vals,items,rev=false){let a=items.map(i=>rev?6-vals[i]:vals[i]); return (a.reduce((x,y)=>x+y,0)/items.length/5*10).toFixed(1);}
+function report(scores){
+ const out=[];
+ out.push(`<h2>你的 C-C-A-T 结果</h2><p class="small">本报告依据40题自我报告生成。它描述的是当前答题呈现出的倾向，不是临床诊断。</p>`);
+ out.push(`<div class="scores">`);
+ for(const [k,d] of Object.entries(dims)){const s=scores[k]; const lv=level(s,k==="T"); out.push(`<div class="score"><span>${k} · ${d.name}</span><strong>${s.toFixed(1)}</strong><div class="meter"><i style="width:${s*10}%"></i></div><b class="${lv[2]}">${lv[0]}</b></div>`);}
+ out.push(`</div>`);
+ const vals={};for(let i=1;i<=40;i++)vals[i]=+document.querySelector(`input[name=q${i}]:checked`).value;
+ const subs={
+   "C1":["个体主体性",[1,21,29,37],false],
+   "C1b":["权威与等级观",[5,9,13,17,25,33],true],
+   "C2":["证据与因果",[10,14,18,22],false],
+   "C2b":["认知修正与不确定性",[6,26,30,34,38],false],
+   "A":["自控与执行",[3,11,19,27,39],false],
+   "Ab":["边界与关系能力",[7,15,23,31,35],false],
+   "T":["关系安全与评价敏感",[8,12,16,28,36,40],false],
+   "Tb":["情绪反应与警觉",[4,20,24,32],false]
+ };
+ out.push(`<div class="section"><h2>分项结构</h2><div class="grid2">`);
+ for(const [key,[name,items,rev]] of Object.entries(subs)){
+   let s=subscore(vals,items,rev); out.push(`<div class="score"><b>${name}</b><strong>${s}</strong><div class="meter"><i style="width:${s*10}%"></i></div><span class="small">用于解释 ${key}</span></div>`);
+ }
+ out.push(`</div></div>`);
+
+ const C=scores.C1,K=scores.C2,A=scores.A,T=scores.T;
+ let summary="";
+ if(C>=8 && K>=8 && A>=8 && T<=4) summary="整体呈现“高文明—高认知—高主体能力—低创伤残留”的结构，四个系统之间的耦合度较高。";
+ else if(C>=8 && K<6) summary="价值底座较开放，但认知工具相对不足，可能出现“价值判断先进、事实判断不稳定”的组合。";
+ else if(C<6 && K>=7) summary="认知能力明显高于文明维度，提示可能存在“理解世界的能力较强，但对他人主体性的价值承认不足”的结构。";
+ else if(A<6 && K>=7) summary="认知与主体能力存在明显落差，可能出现“知道应该怎样做，但执行或自我控制跟不上”的情况。";
+ else if(T>=7) summary="创伤残留较高，当前人格表现可能明显受到安全感、关系评价、警觉或防御机制影响，因此前三维的部分表现需要结合压力状态解释。";
+ else summary="四维之间没有出现极端失衡，当前更适合关注具体子项，而不是用单一标签概括。";
+ out.push(`<div class="section"><h2>总体结构</h2><p>${summary}</p>
+ <p><b>重要原则：</b>高文明不等于高认知，高认知不等于高主体能力；高能力也不自动意味着高文明。创伤残留则更适合作为解释前三维在压力情境下为什么发生变化的变量。</p></div>`);
+
+ function detail(k,title,txt){
+   const lv=level(scores[k],k==="T"); out.push(`<div class="section"><h2>${title} · ${scores[k].toFixed(1)}/10</h2><p class="${lv[2]}"><b>${lv[0]}</b>：${lv[1]}</p><p>${txt}</p></div>`);
+ }
+ detail("C1","① 文明",`该维度主要观察你是否承认别人拥有独立的生活选择权，以及你对传统权威、等级、家庭权力和异己生活方式的态度。分项结果可以帮助区分“普遍尊重个体”与“在特定传统关系结构中仍接受等级”的差异。`);
+ detail("C2","② 认知",`重点不是知识量，而是证据意识、因果推理、概率意识、认知修正和承认未知的能力。如果证据/因果分项高而修正分项低，可能是会讲逻辑但不容易真正更新观点；反之则可能愿意修正，但基础判断工具仍不稳定。`);
+ detail("A","③ 主体能力",`这里关注“知道—决定—行动”的链条。自控与执行分项偏低而边界分项偏高，通常意味着能够拒绝别人，但对自己的长期行为管理较弱；反过来则可能执行力强，但关系中的自主性不足。`);
+ detail("T","④ 创伤残留",`T越高代表当前创伤性模式越强，而不是“经历过更多创伤”。关系安全/评价敏感与情绪反应/警觉需要分开看：前者高可能表现为害怕拒绝、过度解读关系变化；后者高则更接近情绪高反应或难以关闭的警觉。`);
+
+ out.push(`<div class="section"><h2>压力情境预测</h2><ul>
+ <li><b>受到批评：</b>${T>=7?"可能更容易触发防御、自我否定或强烈情绪；":"通常更可能把批评内容与自我价值分开处理。"}</li>
+ <li><b>面对诱惑/拖延：</b>${A>=8?"长期目标执行能力预计较强，但仍应以真实行为验证。":A>=6?"通常具备一定自我管理能力，但可能存在情境性失控。":"知行转换可能是需要重点观察的环节。"}</li>
+ <li><b>亲密关系：</b>${T>=7?"关系不确定性可能成为主要压力源。":T>=5?"总体可维持稳定，但特定关系情境可能出现敏感。":"目前没有显示出很强的关系性不安全信号。"}</li>
+ <li><b>遇到反常观点：</b>${K>=8?"较可能优先检查证据并保留修正空间。":K>=6?"通常会考虑证据，但可能受既有立场影响。":"需要警惕直觉、权威或经验替代证据。"}</li>
+ </ul></div>`);
+
+ out.push(`<div class="section"><h2>结果解读边界</h2><p>本量表目前是内部使用的 V1.2 原型，尚未经过大样本的信度、效度和常模验证。一次答题只能产生假设，不能证明一个人的真实人格结构。最有价值的验证方式，是将结果与长期、跨场景的现实行为进行对照。</p></div>`);
+ return out.join("");
+}
+function submitQuiz(){
+ const scores=getScores();
+ if(!scores){alert("请完成全部40题后再生成结果。");return;}
+ const r=document.getElementById("result"); r.classList.remove("hidden"); r.innerHTML=report(scores); r.scrollIntoView({behavior:"smooth"});
+}
+function resetQuiz(){document.getElementById("quiz").reset();document.getElementById("result").classList.add("hidden");updateProgress();window.scrollTo({top:0,behavior:"smooth"});}
+build();updateProgress();
+</script>
+</body>
+</html>
